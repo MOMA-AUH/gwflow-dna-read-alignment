@@ -1,0 +1,29 @@
+name: Install native mapping tools
+description: Install the pinned Linux x86-64 Apptainer runtime and optional Conda tooling.
+inputs:
+  conda:
+    description: Install Conda build and validation tools
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        test "$(uname -sm)" = 'Linux x86_64'
+        deb="$RUNNER_TEMP/apptainer.deb"
+        curl -fsSL --retry 3 -o "$deb" https://github.com/apptainer/apptainer/releases/download/v1.5.4/apptainer_1.5.4_amd64.deb
+        echo "281cf9bd68f16b6f7c34a3a94d77668bc327b9c09db0412ce7890162734a97f7  $deb" | sha256sum -c -
+        sudo apt-get update -qq
+        sudo apt-get install -y "$deb"
+        test "$(apptainer --version)" = 'apptainer version 1.5.4'
+    - if: inputs.conda == 'true'
+      uses: conda-incubator/setup-miniconda@v4
+      with:
+        miniforge-version: latest
+        channels: conda-forge
+        conda-remove-defaults: 'true'
+        activate-environment: validation-tools
+        python-version: '3.12'
+    - if: inputs.conda == 'true'
+      shell: bash -el {0}
+      run: conda install -y --override-channels -c conda-forge conda-build

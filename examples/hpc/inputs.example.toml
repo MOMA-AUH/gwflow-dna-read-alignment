@@ -1,0 +1,73 @@
+[reference]
+fasta = "/shared/reference/genome.fa"
+fai = "/shared/reference/genome.fa.fai"
+bwa_indexes = [
+    "/shared/reference/genome.fa.0123",
+    "/shared/reference/genome.fa.amb",
+    "/shared/reference/genome.fa.ann",
+    "/shared/reference/genome.fa.bwt.2bit.64",
+    "/shared/reference/genome.fa.pac",
+]
+
+[sample]
+key = "sample1"
+name = "Sample 1"
+
+[mapping_overrides]
+# minimum_read_length = 30
+
+# Illustrative requests. Set memory and walltime from measurements at your site.
+[resources.default]
+cores = 2
+memory = "8g"
+walltime = "04:00:00"
+# account = "my-project"
+
+[resources.map_pair]
+cores = 8
+memory = "48g"
+
+# Optional overrides for the first FASTQ pair and first library.
+# [resources.map_pair_0]
+# cores = 12
+# [resources.mark_library_duplicates_0]
+# walltime = "08:00:00"
+
+[resources.mark_library_duplicates]
+cores = 4
+memory = "32g"
+
+[resources.merge_libraries]
+cores = 4
+
+[resources.index_cram]
+cores = 2
+
+[preparation]
+cores = 1
+memory = "2g"
+walltime = "01:00:00"
+# account = "my-project"
+
+[completion]
+cores = 1
+memory = "2g"
+walltime = "01:00:00"
+# account = "my-project"
+
+[[pairs]]
+r1 = "/shared/reads/sample1_R1.fastq.gz"
+r2 = "/shared/reads/sample1_R2.fastq.gz"
+
+[pairs.read_group]
+ID = "flowcell.lane1"
+LB = "library1"
+PL = "ILLUMINA"
+PU = "flowcell.lane1"
+
+# Supply the known 3′ adapter for either mate, or omit both.
+# [pairs.adapters]
+# r1 = "AGATCGGAAGAGC"
+# r2 = "CTGTCTCTTATA"
+
+# Repeat [[pairs]] and [pairs.read_group] for each additional read group.

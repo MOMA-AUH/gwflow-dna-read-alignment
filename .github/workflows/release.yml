@@ -1,0 +1,266 @@
+name: Publish DNA mapping package
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mapping-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  authorize:
+    runs-on: ubuntu-24.04
+    outputs:
+      source-ci: ${{ steps.guard.outputs.ci }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROTECTED: ${{ github.ref_protected }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 scripts/release.py guard
+
+  prepare-image:
+    needs: authorize
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-tools
+      - id: saved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release.py saved sif-candidate
+      - if: steps.saved.outputs.id != ''
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          artifact-ids: ${{ steps.saved.outputs.id }}
+          path: ${{ runner.temp }}/image
+      - name: Verify the saved candidate, test the registry hit or build on a confirmed miss
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/mapping_image.py prepare "$RUNNER_TEMP/image"
+      - if: steps.saved.outputs.id == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: sif-candidate
+          path: ${{ runner.temp }}/image
+          if-no-files-found: error
+          compression-level: 0
+
+  upload-image:
+    needs: prepare-image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    outputs:
+      image_ref: ${{ steps.registry.outputs.image_ref }}
+      sif_sha: ${{ steps.registry.outputs.sif_sha }}
+      fingerprint: ${{ steps.registry.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-tools
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: sif-candidate
+          path: ${{ runner.temp }}/image
+      - name: Publish or compare existing SIF and test digest retrieval
+        id: registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/mapping_image.py publish "$RUNNER_TEMP/image"
+
+  build-package:
+    needs: upload-image
+    runs-on: ubuntu-24.04
+    env: &image-identity
+      IMAGE_REF: ${{ needs.upload-image.outputs.image_ref }}
+      SIF_SHA: ${{ needs.upload-image.outputs.sif_sha }}
+      FINGERPRINT: ${{ needs.upload-image.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: saved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release.py saved release-package
+      - if: steps.saved.outputs.id != ''
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          artifact-ids: ${{ steps.saved.outputs.id }}
+          path: ${{ runner.temp }}/package
+      - if: steps.saved.outputs.id == ''
+        uses: ./.github/actions/native-tools
+        with:
+          conda: 'true'
+      - name: Inject the image manifest into a build copy and record the exact artifact
+        if: steps.saved.outputs.id == ''
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          bash scripts/build-package.sh "$RUNNER_TEMP/package"
+          python scripts/release.py record "$RUNNER_TEMP/package"
+      - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
+      # Save the build before the fixture so a test retry never needs a second build.
+      - if: steps.saved.outputs.id == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-package
+          path: ${{ runner.temp }}/package
+          if-no-files-found: error
+
+  qualify-package:
+    needs: [build-package, upload-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    env: *image-identity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-tools
+        with:
+          conda: 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: release-package
+          path: ${{ runner.temp }}/package
+      - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
+      - name: Run installed unit tests and the full synthetic fixture
+        shell: bash -el {0}
+        run: |
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
+            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/qualification" 1.0.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-qualification-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qualification/unit.log
+            ${{ runner.temp }}/qualification/fixture.log
+            ${{ runner.temp }}/qualification/fixture/fixture-evidence.json
+            ${{ runner.temp }}/qualification/environment.lock
+          if-no-files-found: error
+
+  upload-conda:
+    needs: [qualify-package, upload-image]
+    runs-on: ubuntu-24.04
+    environment: anaconda-release
+    env: *image-identity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          channels: conda-forge
+          conda-remove-defaults: 'true'
+          activate-environment: upload-tools
+          python-version: '3.12'
+      - shell: bash -el {0}
+        run: conda install -y --override-channels -c conda-forge anaconda-client
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: release-package
+          path: ${{ runner.temp }}/package
+      - name: Compare or upload the exact qualified package
+        shell: bash -el {0}
+        env:
+          ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+        run: python scripts/release.py publish-conda "$RUNNER_TEMP/package"
+
+  channel-test:
+    needs: [upload-conda, upload-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    env: *image-identity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-tools
+        with:
+          conda: 'true'
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: release-package
+          path: ${{ runner.temp }}/package
+      - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
+      - name: Install from the public channel and run the installed fixture
+        shell: bash -el {0}
+        run: |
+          bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
+            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/channel-test" 1.0.0 channel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: channel-qualification-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/channel-test/unit.log
+            ${{ runner.temp }}/channel-test/fixture.log
+            ${{ runner.temp }}/channel-test/fixture/fixture-evidence.json
+            ${{ runner.temp }}/channel-test/environment.lock
+          if-no-files-found: error
+
+  release-notes:
+    needs: [authorize, channel-test, upload-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env: *image-identity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: release-package
+          path: ${{ runner.temp }}/package
+      - name: Publish or verify release notes for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_CI: ${{ needs.authorize.outputs.source-ci }}
+        run: python3 scripts/release.py publish-notes "$RUNNER_TEMP/package"

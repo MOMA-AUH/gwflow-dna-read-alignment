@@ -1,0 +1,6 @@
+[mapping]
+minimum_read_length = 20
+minimum_adapter_overlap = 1
+soft_clip_supplementary_alignments = true
+optical_duplicate_distance_px = 2500
+mark_supplementary_duplicates = true

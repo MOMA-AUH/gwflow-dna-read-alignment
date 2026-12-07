@@ -1,0 +1,10 @@
+name: map-dna-validation
+channels:
+  - MOMA-AUH
+  - gwforg
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - gwflow=1.0.0
+  - conda-build

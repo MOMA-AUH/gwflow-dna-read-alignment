@@ -1,0 +1,36 @@
+{% set project = load_file_data("../pyproject.toml", from_recipe_dir=True)["project"] %}
+
+package:
+  name: {{ project["name"] }}
+  version: {{ project["version"] }}
+
+source:
+  path: ..
+
+build:
+  number: 0
+  string: py_0
+  noarch: python
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation
+
+requirements:
+  host:
+    - python >=3.12,<3.13
+    - pip
+    - setuptools >=77
+  run:
+    - python >=3.12,<3.13
+    - gwflow >=1.0.0,<2
+
+test:
+  imports:
+    - gwflow_moma_map_dna
+  commands:
+    - python -c "from gwflow_moma_map_dna import Adapters, DnaMappingParameters, FastqPair, ReadGroup, ReferenceBundle, map_dna"
+    - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_moma_map_dna').joinpath('image-manifest.json').read_text())"
+
+about:
+  summary: {{ project["description"] }}
+  home: https://github.com/MOMA-AUH/gwflow-moma-map-dna
+  license: MIT
+  license_file: LICENSE
