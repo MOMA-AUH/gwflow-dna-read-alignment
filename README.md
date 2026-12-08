@@ -85,22 +85,6 @@ gwflow -b slurm run --dry-run --details
 
 For a separately authorized run, submit with `gwflow -b slurm run`. Follow its existing submissions with `gwflow -b slurm wait`. Inspect the results with `gwflow -b slurm status --details`.
 
-## Recover a resource failure
-
-Use the exact Task name and submission from the status report. Read the failed submission's stderr. Check the accounting rows for the job and its steps. Record the state, exit code, peak memory and elapsed time.
-
-```bash
-gwflow -b slurm status "$task" --details
-gwflow -b slurm logs "$task" --details
-gwflow -b slurm logs "$submission" --stderr --no-pager
-sacct -j "$job_id" --format=JobID,State,ExitCode,ReqMem,MaxRSS,Elapsed,Timelimit
-squeue -j "$job_id"
-```
-
-If Slurm reports a timeout or out-of-memory failure, adjust the affected target's budget. Confirm inactivity for all affected submissions, including preparation and completion, before retrying. Use accounting and gwflow observations together. If the observations leave a job's state uncertain, resolve its status with the cluster operator.
-
-Preview an ordinary retry with `gwflow -b slurm run "$task" --dry-run --details`. Review the proposed work before submitting it. A walltime-only edit preserves tool commands and allows eligible work to be reused. CPU or memory changes that alter a command can require a fresh sample attempt.
-
 ## Validate an installation
 
 Activate the fresh package environment. Run the tests from the repository root. Use a compute allocation with two local workers, a combined 4 GiB worker budget, and extra memory for the frontend.
