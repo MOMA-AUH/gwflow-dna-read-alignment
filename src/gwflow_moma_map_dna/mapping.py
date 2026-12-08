@@ -59,7 +59,15 @@ def _map_pair(
         cutadapt.extend(["--overlap", str(parameters.minimum_adapter_overlap), *adapter_args])
     cutadapt.extend(["-o", "-", "-"])
     trim = shlex.join(cutadapt)
-    bwa = ["bwa-mem2", "mem", "-t", str(bwa_threads), "-p", "-K", "100000000"]
+    bwa = [
+        "bwa-mem2",
+        "mem",
+        "-t",
+        str(bwa_threads),
+        "-p",
+        "-K",
+        str(parameters.bwa_batch_size),
+    ]
     if parameters.soft_clip_supplementary_alignments:
         bwa.append("-Y")
     bwa.extend(["-R", read_group, _REFERENCE, "-"])

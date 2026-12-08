@@ -93,6 +93,7 @@ class InputTests(unittest.TestCase):
             "minimum_read_length": (0, "20", True),
             "minimum_adapter_overlap": (0, -1, 1.5),
             "optical_duplicate_distance": (-1, False, "2500"),
+            "bwa_batch_size": (0, -1, True, "100000000", 2_147_483_648),
             "mark_supplementary_duplicates": (1, "true", None),
             "soft_clip_supplementary_alignments": (0, "false", None),
         }
@@ -186,6 +187,10 @@ class MappingTests(unittest.TestCase):
             }
 
         original = commands(PARAMETERS)
+        self.assertIn(" -K 100000000 ", original["map_pair_0"])
+        self.assertIn(
+            " -K 50000000 ", commands(replace(PARAMETERS, bwa_batch_size=50_000_000))["map_pair_0"]
+        )
         for field, value in dict(
             minimum_read_length=30,
             minimum_adapter_overlap=3,

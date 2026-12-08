@@ -15,6 +15,7 @@ name = "Sample 1"
 
 [mapping_overrides]
 # minimum_read_length = 30
+# bwa_batch_size = 50_000_000
 
 # Illustrative requests. Set memory and walltime from measurements at your site.
 [resources.default]
