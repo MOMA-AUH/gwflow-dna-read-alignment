@@ -1,6 +1,6 @@
 # gwflow-moma-map-dna
 
-Map paired-end, non-UMI human DNA FASTQs to a prepared reference. Register one gwflow Task per sample. Each Task aligns its read groups with BWA-MEM2, marks duplicates within each library with Samtools, and retains an indexed, coordinate-sorted CRAM 3.0.
+Map paired-end, non-UMI DNA FASTQs to a prepared reference. Register one gwflow Task per sample. Each Task aligns its read groups with BWA-MEM2, marks duplicates within each library with Samtools, and retains an indexed, coordinate-sorted CRAM 3.0.
 
 ## Build and install locally
 
@@ -77,7 +77,7 @@ Apply resource overrides in order from `default` to stage to exact target. Exact
 | `mark_library_duplicates` | Allow one main thread each for merge and markdup. Divide the remaining cores between their additional codec threads. |
 | `merge_libraries`, `index_cram` | Each command uses one main thread and up to `cores - 1` additional threads. |
 
-The local defaults fit a small synthetic reference. Measure peak memory and elapsed time before choosing requests for a human reference. Set `account` or `queue` for the site as needed. From the shared run directory, preview the Task plan.
+The local defaults fit a small synthetic reference. Measure peak memory and elapsed time with your production reference and representative reads before choosing resource requests. Set `account` or `queue` for the site as needed. From the shared run directory, preview the Task plan.
 
 ```bash
 gwflow -b slurm run --dry-run --details
