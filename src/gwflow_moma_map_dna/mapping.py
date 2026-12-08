@@ -117,7 +117,7 @@ def _mark_library(task, number, library, crams, fasta_files, parameters, image, 
         "--reference",
         _REFERENCE,
         "-d",
-        str(parameters.optical_duplicate_distance_px),
+        str(parameters.optical_duplicate_distance),
     ]
     if parameters.mark_supplementary_duplicates:
         markdup.append("-S")

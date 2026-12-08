@@ -19,7 +19,7 @@ PARAMETERS = DnaMappingParameters(
     minimum_read_length=20,
     minimum_adapter_overlap=1,
     soft_clip_supplementary_alignments=True,
-    optical_duplicate_distance_px=2500,
+    optical_duplicate_distance=2500,
     mark_supplementary_duplicates=True,
 )
 PAIR = FastqPair("r1.fq.gz", "r2.fq.gz", ReadGroup("lane1", "lib1", "ILLUMINA", "unit1"))
@@ -92,7 +92,7 @@ class InputTests(unittest.TestCase):
         invalid = {
             "minimum_read_length": (0, "20", True),
             "minimum_adapter_overlap": (0, -1, 1.5),
-            "optical_duplicate_distance_px": (-1, False, "2500"),
+            "optical_duplicate_distance": (-1, False, "2500"),
             "mark_supplementary_duplicates": (1, "true", None),
             "soft_clip_supplementary_alignments": (0, "false", None),
         }
@@ -101,7 +101,7 @@ class InputTests(unittest.TestCase):
                 with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                     replace(PARAMETERS, **{field: value})
         self.assertEqual(
-            replace(PARAMETERS, optical_duplicate_distance_px=0).optical_duplicate_distance_px, 0
+            replace(PARAMETERS, optical_duplicate_distance=0).optical_duplicate_distance, 0
         )
 
 
@@ -189,7 +189,7 @@ class MappingTests(unittest.TestCase):
         for field, value in dict(
             minimum_read_length=30,
             minimum_adapter_overlap=3,
-            optical_duplicate_distance_px=0,
+            optical_duplicate_distance=0,
             soft_clip_supplementary_alignments=False,
             mark_supplementary_duplicates=False,
         ).items():

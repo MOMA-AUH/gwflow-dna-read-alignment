@@ -8,14 +8,14 @@ class DnaMappingParameters:
     minimum_read_length: int
     minimum_adapter_overlap: int
     soft_clip_supplementary_alignments: bool
-    optical_duplicate_distance_px: int
+    optical_duplicate_distance: int
     mark_supplementary_duplicates: bool
 
     def __post_init__(self):
         for field, minimum in (
             ("minimum_read_length", 1),
             ("minimum_adapter_overlap", 1),
-            ("optical_duplicate_distance_px", 0),
+            ("optical_duplicate_distance", 0),
         ):
             value = getattr(self, field)
             if type(value) is not int or value < minimum:
