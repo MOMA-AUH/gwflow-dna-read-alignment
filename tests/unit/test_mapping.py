@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 from gwflow import Workflow
-from gwflow_moma_map_dna import (
+from gwflow_map_dna import (
     Adapters,
     DnaMappingParameters,
     FastqPair,

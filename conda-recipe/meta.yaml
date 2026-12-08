@@ -24,13 +24,13 @@ requirements:
 
 test:
   imports:
-    - gwflow_moma_map_dna
+    - gwflow_map_dna
   commands:
-    - python -c "from gwflow_moma_map_dna import Adapters, DnaMappingParameters, FastqPair, ReadGroup, ReferenceBundle, map_dna"
-    - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_moma_map_dna').joinpath('image-manifest.json').read_text())"
+    - python -c "from gwflow_map_dna import Adapters, DnaMappingParameters, FastqPair, ReadGroup, ReferenceBundle, map_dna"
+    - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_map_dna').joinpath('image-manifest.json').read_text())"
 
 about:
   summary: {{ project["description"] }}
-  home: https://github.com/MOMA-AUH/gwflow-moma-map-dna
+  home: https://github.com/MOMA-AUH/gwflow-map-dna
   license: MIT
   license_file: LICENSE

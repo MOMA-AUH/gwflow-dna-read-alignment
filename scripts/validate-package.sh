@@ -12,13 +12,13 @@ prefix="$work/env"
 channels=(--override-channels -c MOMA-AUH -c gwforg -c conda-forge)
 filename=$(basename "$package" .conda)
 build=${filename##*-}
-version_build=${filename#gwflow-moma-map-dna-}
+version_build=${filename#gwflow-map-dna-}
 version=${version_build%-*}
 if [[ "$mode" == channel ]]; then
     # A fresh package cache requires Conda to download and verify the channel bytes.
     export CONDA_PKGS_DIRS="$work/pkgs"
     conda create -y -p "$prefix" "${channels[@]}" "python=3.12" "gwflow==$gwflow_version" \
-      "MOMA-AUH::gwflow-moma-map-dna=$version=$build"
+      "MOMA-AUH::gwflow-map-dna=$version=$build"
     cmp "$CONDA_PKGS_DIRS/$filename.conda" "$package"
 else
     test "$mode" = local
@@ -26,7 +26,7 @@ else
     cp "$package" "$work/channel/noarch/"
     conda index "$work/channel"
     conda create -y -p "$prefix" -c "file://$work/channel" "${channels[@]}" \
-      "python=3.12" "gwflow==$gwflow_version" "gwflow-moma-map-dna=$version=$build"
+      "python=3.12" "gwflow==$gwflow_version" "gwflow-map-dna=$version=$build"
 fi
 unset PYTHONPATH
 cd "$work"

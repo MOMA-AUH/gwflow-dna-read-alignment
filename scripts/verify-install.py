@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 artifact, gwflow_version, mode = sys.argv[1:]
 artifact = Path(artifact)
-package = "gwflow-moma-map-dna"
+package = "gwflow-map-dna"
 record_path, = Path(sys.prefix, "conda-meta").glob(f"{package}-*.json")
 record = json.loads(record_path.read_text())
 url = urlparse(record["url"])
@@ -21,7 +21,7 @@ if os.environ.get("IMAGE_REF"):
     expected_manifest["mapping"] = {
         "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]
     }
-manifest = Path(files("gwflow_moma_map_dna") / "image-manifest.json")
+manifest = Path(files("gwflow_map_dna") / "image-manifest.json")
 if not (record["name"] == package and record["subdir"] == "noarch"
         and record["fn"] == artifact.name == f"{package}-{record['version']}-{record['build']}.conda"
         and record["sha256"] == digest and version(package) == record["version"]

@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gwflow-moma-map-dna"
+name = "gwflow-map-dna"
 version = "0.2.1.dev0"
 description = "Paired-end DNA mapping and library-level duplicate marking for gwflow"
 readme = "README.md"
@@ -16,7 +16,7 @@ dependencies = ["gwflow>=1.0.0,<2"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-gwflow_moma_map_dna = ["image-manifest.json"]
+gwflow_map_dna = ["image-manifest.json"]
 
 [project.urls]
-Repository = "https://github.com/MOMA-AUH/gwflow-moma-map-dna"
+Repository = "https://github.com/MOMA-AUH/gwflow-map-dna"

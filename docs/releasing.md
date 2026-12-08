@@ -6,7 +6,7 @@ The source version identifies a local development build. A maintainer chooses th
 
 Enable Actions for the repository. Keep the default workflow token read-only. Protect the default branch and require the GitHub Actions check named `mapping-ci`. Apply the update and deletion rules to `v*` tags. Grant tag creation only to authorized maintainers through the organization's release process.
 
-Give the repository Actions access to the GHCR package `gwflow-moma-map-dna-mapping` in the MOMA-AUH organization. The image upload job requests `packages: write`. The image lookup and installation checks request `packages: read`. Keep the `build-<fingerprint>` tags and their manifests while any supported Conda build references their digests. If you make the image public later, test an anonymous digest pull at that time.
+Give the repository Actions access to the GHCR package `gwflow-map-dna-mapping` in the MOMA-AUH organization. The image upload job requests `packages: write`. The image lookup and installation checks request `packages: read`. Keep the `build-<fingerprint>` tags and their manifests while any supported Conda build references their digests. If you make the image public later, test an anonymous digest pull at that time.
 
 Create the GitHub environment `anaconda-release`. Limit its deployments to protected release tags. Store a scoped `ANACONDA_API_TOKEN` in that environment. Give the token upload access for the mapping package in the MOMA-AUH Anaconda.org channel. Only the Conda upload job uses it. The release notes job requests `contents: write`.
 
@@ -15,7 +15,7 @@ The hosted Ubuntu jobs install native x86-64 Apptainer. They need access to GitH
 ## Qualify the source
 
 1. Set the intended version in `pyproject.toml`. Check the Conda build number and string in `conda-recipe/meta.yaml`.
-2. Leave `src/gwflow_moma_map_dna/image-manifest.json` equal to `{}`.
+2. Leave `src/gwflow_map_dna/image-manifest.json` equal to `{}`.
 3. Merge the reviewed change through the protected default branch.
 4. Wait for the default-branch push run of `ci.yml` to complete successfully.
 5. When authorized to publish, tag that commit with `v` followed by the exact package version.

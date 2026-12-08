@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTEXT = ROOT / "images/mapping"
-NAME = "moma-auh/gwflow-moma-map-dna-mapping"
+NAME = "moma-auh/gwflow-map-dna-mapping"
 REGISTRY = f"oras://ghcr.io/{NAME}"
 BUILD_OPTIONS = ["--arch", "amd64", "--disable-cache"]
 SHA = r"[0-9a-f]{64}"
@@ -195,7 +195,7 @@ def publish(directory):
     with tempfile.TemporaryDirectory() as temp:
         pull(ref, Path(temp) / "registry.sif", saved["sif_sha256"])
         package = subprocess.check_output([
-            "gh", "api", "orgs/MOMA-AUH/packages/container/gwflow-moma-map-dna-mapping"], text=True)
+            "gh", "api", "orgs/MOMA-AUH/packages/container/gwflow-map-dna-mapping"], text=True)
         visibility = json.loads(package)["visibility"]
         if visibility == "public":
             pull(ref, Path(temp) / "anonymous.sif", saved["sif_sha256"], anonymous=True)
