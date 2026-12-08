@@ -36,7 +36,7 @@ limits = {"cores": 1, "memory": "2g", "walltime": "00:10:00"}
 gwf = Workflow(defaults=limits)
 here = Path(__file__).parent
 image = os.environ["MAPPING_SIF"]
-profile = tomllib.loads((here / "mapping-profile-v1.toml").read_text())["mapping"]
+profile = tomllib.loads((here / "mapping-profile.toml").read_text())["mapping"]
 reference = ReferenceBundle(
     fasta="data/reference.fa", fai="data/reference.fa.fai",
     bwa_indexes=tuple("data/reference.fa" + suffix for suffix in

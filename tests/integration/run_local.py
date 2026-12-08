@@ -149,7 +149,7 @@ def main():
     os.chdir(work)
     os.environ["MAPPING_SIF"] = str(image)
     shutil.copy(FIXTURE / "workflow.py", work)
-    shutil.copy(ROOT / "examples/hpc/mapping-profile-v1.toml", work)
+    shutil.copy(ROOT / "examples/hpc/mapping-profile.toml", work)
     shutil.copy(FIXTURE / "fixtures/samples.json", work)
     generate(work / "data")
     evidence = build_evidence(work, image, ROOT / "images/mapping/conda-linux-64.lock")

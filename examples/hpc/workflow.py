@@ -17,7 +17,7 @@ from gwflow_moma_map_dna import (
 
 here = Path(__file__).resolve().parent
 config = tomllib.loads((here / "inputs.toml").read_text())
-profile = tomllib.loads((here / "mapping-profile-v1.toml").read_text())["mapping"]
+profile = tomllib.loads((here / "mapping-profile.toml").read_text())["mapping"]
 sample = config["sample"]
 
 reference = ReferenceBundle(**config["reference"])

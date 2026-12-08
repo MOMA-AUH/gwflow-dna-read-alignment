@@ -4,9 +4,9 @@ Use a synthetic sample first. Keep approved reads, alignments, logs and decoded 
 
 ## Prepare a Slurm preview
 
-Copy `examples/hpc/workflow.py`, `inputs.example.toml`, and `mapping-profile-v1.toml` into a shared run directory. Rename the input file to `inputs.toml`. Enter the staged SIF path in `MAPPING_SIF`. Supply the prepared FASTA, every declared sidecar, and the same FASTQ pairs to both implementations. Use the same sample name, read-group metadata, pair order and library membership.
+Copy `examples/hpc/workflow.py`, `inputs.example.toml`, and `mapping-profile.toml` into a shared run directory. Rename the input file to `inputs.toml`. Enter the staged SIF path in `MAPPING_SIF`. Supply the prepared FASTA, every declared sidecar, and the same FASTQ pairs to both implementations. Use the same sample name, read-group metadata, pair order and library membership.
 
-Use the versioned profile and record each override. Set the site account, queue, and resource requests for the execution, preparation and completion jobs. From the run directory, save the plan.
+Use the example profile and record each override. Set the site account, queue, and resource requests for the execution, preparation and completion jobs. From the run directory, save the plan.
 
 ```bash
 set -euo pipefail
