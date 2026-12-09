@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 from mapping_image import REGISTRY, ROOT, SHA, checksum
 
-PACKAGE = "gwflow-map-dna"
+PACKAGE = "gwflow-task-map-dna"
 ORG = "MOMA-AUH"
 
 

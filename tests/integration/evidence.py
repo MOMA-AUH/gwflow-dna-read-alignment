@@ -13,8 +13,8 @@ from assertions import image_command
 
 
 def build_evidence(work, image, lock):
-    package = "gwflow-map-dna"
-    package_root = files("gwflow_map_dna")
+    package = "gwflow-task-map-dna"
+    package_root = files("gwflow_task_map_dna")
     assert Path(package_root).resolve().is_relative_to(Path(sys.prefix).resolve()), package_root
     with image.open("rb") as stream:
         image_sha = hashlib.file_digest(stream, "sha256").hexdigest()

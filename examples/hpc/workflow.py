@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 
 from gwflow import Workflow
-from gwflow_map_dna import (
+from gwflow_task_map_dna import (
     Adapters,
     DnaMappingParameters,
     FastqPair,

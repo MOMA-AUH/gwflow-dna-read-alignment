@@ -1,10 +1,10 @@
-# gwflow-map-dna
+# gwflow-task-map-dna
 
 Map paired-end, non-UMI DNA FASTQs to a prepared reference. Register one gwflow Task per sample. Each Task aligns its read groups with BWA-MEM2, marks duplicates within each library with Samtools, and retains an indexed, coordinate-sorted CRAM 3.0.
 
 ## Build and install locally
 
-Use native Apptainer on x86-64 Linux. The calling environment uses Python 3.12 and gwflow 1.x. Pin gwflow to an exact version for validation. The development Conda package is `gwflow-map-dna=0.2.1.dev0=py_0`.
+Use native Apptainer on x86-64 Linux. The calling environment uses Python 3.12 and gwflow 1.x. Pin gwflow to an exact version for validation. The development Conda package is `gwflow-task-map-dna=0.2.1.dev0=py_0`.
 
 Run the following commands in Bash from the repository root. Set `scratch_root` to an existing absolute directory on shared storage. Choose a directory visible to the frontend and all workers. The image build needs a node with Apptainer build support and read access to Docker Hub and the Conda channels.
 
@@ -24,7 +24,7 @@ conda run -p "$build_dir/tools" conda-build --no-anaconda-upload "${channels[@]}
     --output-folder "$build_dir/channel" "$build_dir/source/conda-recipe"
 conda create -y -p "$build_dir/env" --override-channels -c "file://$build_dir/channel" \
     -c MOMA-AUH -c gwforg -c conda-forge \
-    'python=3.12' 'gwflow=1.0.0' 'gwflow-map-dna=0.2.1.dev0=py_0'
+    'python=3.12' 'gwflow=1.0.0' 'gwflow-task-map-dna=0.2.1.dev0=py_0'
 conda activate "$build_dir/env"
 ```
 
