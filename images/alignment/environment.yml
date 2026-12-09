@@ -1,0 +1,11 @@
+name: alignment
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - bwa-mem2=2.3
+  - cutadapt=5.1
+  - dnaio=1.2.5
+  - python=3.12
+  - samtools=1.22.1

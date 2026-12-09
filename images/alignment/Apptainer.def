@@ -1,0 +1,22 @@
+Bootstrap: docker
+From: mambaorg/micromamba@sha256:07f1a5db3a545a0b1b0b1c8835ba654b67a8479ec77513f2a236f45e6687629b
+
+# Run apptainer build from images/alignment so the lockfile resolves.
+%files
+    conda-linux-64.lock /opt/alignment.lock
+
+%post
+    set -eu
+    export MAMBA_ROOT_PREFIX=/opt/conda
+    micromamba create --yes --name alignment --file /opt/alignment.lock
+    micromamba clean --all --yes
+
+%environment
+    export PATH="/opt/conda/envs/alignment/bin:${PATH}"
+
+%test
+    set -e
+    python -Ic 'import sys; assert sys.prefix == "/opt/conda/envs/alignment", sys.prefix'
+    bwa-mem2 version
+    samtools --version
+    cutadapt --version

@@ -1,0 +1,51 @@
+name: DNA mapping CI
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-tools
+        with:
+          conda: 'true'
+      - name: Build and verify the locked SIF
+        run: python3 scripts/alignment_image.py ci "$RUNNER_TEMP/image"
+      - name: Build the noarch package from the checked-out files
+        shell: bash -el {0}
+        run: bash scripts/build-package.sh "$RUNNER_TEMP/package"
+      - name: Test fresh installs with the minimum and latest stable gwflow 1.x
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          python scripts/release.py versions > "$RUNNER_TEMP/gwflow-versions"
+          test -s "$RUNNER_TEMP/gwflow-versions"
+          while read -r version; do
+            bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
+              "$RUNNER_TEMP/image/alignment.sif" "$RUNNER_TEMP/test-$version" "$version"
+          done < "$RUNNER_TEMP/gwflow-versions"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installed-package-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/test-*/environment.lock
+            ${{ runner.temp }}/test-*/unit.log
+            ${{ runner.temp }}/test-*/fixture/fixture-evidence.json
+          if-no-files-found: error
+
+  mapping-ci:
+    if: always()
+    needs: qualify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all qualification steps to succeed
+        env:
+          QUALIFICATION: ${{ needs.qualify.result }}
+        run: test "$QUALIFICATION" = success

@@ -1,0 +1,31 @@
+{
+  "single": {
+    "sample_name": "DonorS",
+    "pairs": [
+      {
+        "r1": "data/s1.R1.fastq.gz", "r2": "data/s1.R2.fastq.gz",
+        "read_group": {"ID": "s1", "LB": "libS", "PL": "ILLUMINA", "PU": "FC.1"},
+        "adapters": {"r1": "AGATCGGAAGAGC"}
+      }
+    ]
+  },
+  "multi": {
+    "sample_name": "DonorM",
+    "pairs": [
+      {
+        "r1": "data/a1.R1.fastq.gz", "r2": "data/a1.R2.fastq.gz",
+        "read_group": {"ID": "a1", "LB": "libA", "PL": "ILLUMINA", "PU": "FC.2"},
+        "adapters": {"r1": "AGATCGGAAGAGC", "r2": "CTGTCTCTTATA"}
+      },
+      {
+        "r1": "data/a2.R1.fastq.gz", "r2": "data/a2.R2.fastq.gz",
+        "read_group": {"ID": "a2", "LB": "libA", "PL": "ILLUMINA", "PU": "FC.3"}
+      },
+      {
+        "r1": "data/b1.R1.fastq.gz", "r2": "data/b1.R2.fastq.gz",
+        "read_group": {"ID": "b1", "LB": "libB", "PL": "ILLUMINA", "PU": "FC.4"},
+        "adapters": {"r2": "CTGTCTCTTATA"}
+      }
+    ]
+  }
+}
