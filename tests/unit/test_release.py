@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -31,6 +31,40 @@ class ReleaseTests(unittest.TestCase):
         })
         env.start()
         self.addCleanup(env.stop)
+
+    def test_reuse_requires_successful_pr_evidence_for_the_merged_tree(self):
+        source, head, tree = "4" * 40, "5" * 40, "6" * 40
+        pr = {"number": 7, "merged_at": "2026-01-01T00:00:00Z", "merge_commit_sha": source,
+              "base": {"ref": "master"}, "head": {"sha": head, "repo": {"id": 9}}}
+        run = {"id": 21, "run_attempt": 2, "head_sha": head, "head_repository": {"id": 9},
+               "event": "pull_request", "conclusion": "success"}
+        evidence = f"installed-package-evidence-7-{tree}-2"
+
+        for overrides, artifact, expected in (
+            ({}, {"name": evidence, "expired": False}, 21),
+            ({}, {"name": evidence.replace(tree, "8" * 40), "expired": False}, None),
+            ({}, {"name": evidence.removesuffix("2") + "1", "expired": False}, None),
+            ({}, {"name": evidence, "expired": True}, None),
+            ({"conclusion": "failure"}, {"name": evidence, "expired": False}, None),
+            ({"head_repository": {"id": 10}}, {"name": evidence, "expired": False}, None),
+        ):
+            with self.subTest(overrides=overrides, artifact=artifact):
+                responses = {
+                    f"commits/{source}/pulls?page=1&per_page=100": [pr],
+                    f"actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha={head}&page=1&per_page=100":
+                        {"workflow_runs": [dict(run, **overrides)]},
+                    f"actions/runs/21/artifacts?name={evidence}&page=1&per_page=100": {"artifacts": [artifact]},
+                }
+                with patch.object(release, "api", side_effect=responses.__getitem__):
+                    self.assertEqual(release.matching_pr_ci(source, "master", tree), expected)
+
+    def test_pr_lookup_failure_leaves_full_qualification_enabled(self):
+        output = self.work / "output"
+        output.touch()
+        with patch.dict(os.environ, {"GITHUB_OUTPUT": str(output), "GITHUB_REF_NAME": "master", "SOURCE_TREE": "6" * 40}):
+            with patch.object(release, "api", side_effect=URLError("fixture")), redirect_stdout(io.StringIO()):
+                release.reuse_pr_ci()
+        self.assertEqual(output.read_text(), "")
 
     def test_build_uses_working_tree_and_injects_only_the_copy(self):
         fake = self.work / "conda"

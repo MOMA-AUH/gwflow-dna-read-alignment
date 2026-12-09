@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
@@ -34,7 +34,8 @@ def api(path, missing=False):
 def pages(path, key, **filters):
     for page in range(1, 10000):
         query = urlencode(dict(filters, page=page, per_page=100))
-        data = api(f"{path}?{query}")[key]
+        response = api(f"{path}?{query}")
+        data = response if key is None else response[key]
         yield from data
         if len(data) < 100:
             return
@@ -44,6 +45,40 @@ def pages(path, key, **filters):
 def project_version():
     with (ROOT / "pyproject.toml").open("rb") as file:
         return tomllib.load(file)["project"]["version"]
+
+
+def matching_pr_ci(source, branch, tree):
+    for pr in pages(f"commits/{source}/pulls", None):
+        if (not pr["merged_at"] or pr["merge_commit_sha"] != source
+                or pr["base"]["ref"] != branch or not pr["head"]["repo"]):
+            continue
+        runs = pages("actions/workflows/ci.yml/runs", "workflow_runs",
+                     event="pull_request", status="success", head_sha=pr["head"]["sha"])
+        for run in runs:
+            head_repo = run.get("head_repository") or {}
+            if (run["event"] != "pull_request" or run["conclusion"] != "success"
+                    or run["head_sha"] != pr["head"]["sha"] or head_repo.get("id") != pr["head"]["repo"]["id"]):
+                continue
+            evidence = f"installed-package-evidence-{pr['number']}-{tree}-{run['run_attempt']}"
+            artifacts = pages(f"actions/runs/{run['id']}/artifacts", "artifacts", name=evidence)
+            if any(row["name"] == evidence and not row["expired"] for row in artifacts):
+                return run["id"]
+    return None
+
+
+def reuse_pr_ci():
+    env = os.environ
+    try:
+        run = matching_pr_ci(env["GITHUB_SHA"], env["GITHUB_REF_NAME"], env["SOURCE_TREE"])
+    except (URLError, TimeoutError) as error:
+        print(f"Could not look up PR qualification. Running full CI. {error}")
+        return
+    if run is not None:
+        with open(env["GITHUB_OUTPUT"], "a") as out:
+            print(f"run_id={run}", file=out)
+        with open(env["GITHUB_STEP_SUMMARY"], "a") as summary:
+            url = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{run}"
+            print(f"Reused [PR qualification]({url}) for Git tree `{env['SOURCE_TREE']}`.", file=summary)
 
 
 def guard():
@@ -193,6 +228,8 @@ if __name__ == "__main__":
     action, *args = sys.argv[1:]
     if action == "guard":
         guard()
+    elif action == "reuse-pr-ci":
+        reuse_pr_ci()
     elif action == "saved":
         saved_artifact(*args)
     elif action == "versions":

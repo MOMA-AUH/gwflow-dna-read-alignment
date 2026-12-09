@@ -20,7 +20,9 @@ The hosted Ubuntu jobs install native x86-64 Apptainer. They need access to GitH
 4. Wait for the default-branch push run of `ci.yml` to complete successfully.
 5. When authorized to publish, tag that commit with `v` followed by the exact package version.
 
-CI builds the locked SIF and a noarch Conda package. It runs both installed test suites in a fresh environment for each selected gwflow version. The list of versions contains 1.1.0 and the latest stable 1.x in the channel, once each. The `mapping-ci` job requires a successful qualification. The release guard checks that the tagged commit belongs to the default branch and has a successful push run with that check.
+CI builds the locked SIF and a noarch Conda package. It runs both installed test suites in a fresh environment for each selected gwflow version. The list of versions contains 1.1.0 and the latest stable 1.x in the channel, once each.
+
+After a merge, the push run can reuse a successful pull request run. It compares Git tree hashes, which identify the files and paths in each checkout. If the hashes match and the test evidence is available, the push run links to the pull request run in its summary. Otherwise, it runs the full qualification. The release guard still requires a successful `mapping-ci` check on the default-branch push run for the tagged commit.
 
 ## Follow the publication
 
