@@ -9,19 +9,39 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Record the tree checked out for testing
+        id: source
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+      - name: Look for passing PR tests of this tree
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_TREE: ${{ steps.source.outputs.tree }}
+        run: python3 scripts/release.py reuse-pr-ci
       - uses: ./.github/actions/native-tools
+        if: steps.reuse.outputs.run_id == ''
         with:
           conda: 'true'
       - name: Build and verify the locked SIF
+        if: steps.reuse.outputs.run_id == ''
         run: python3 scripts/alignment_image.py ci "$RUNNER_TEMP/image"
       - name: Build the noarch package from the checked-out files
+        if: steps.reuse.outputs.run_id == ''
         shell: bash -el {0}
         run: bash scripts/build-package.sh "$RUNNER_TEMP/package"
       - name: Test fresh installs with the minimum and latest stable gwflow 1.x
+        if: steps.reuse.outputs.run_id == ''
         shell: bash -el {0}
         run: |
           set -euo pipefail
@@ -32,8 +52,9 @@ jobs:
               "$RUNNER_TEMP/image/alignment.sif" "$RUNNER_TEMP/test-$version" "$version"
           done < "$RUNNER_TEMP/gwflow-versions"
       - uses: actions/upload-artifact@v7
+        if: steps.reuse.outputs.run_id == ''
         with:
-          name: installed-package-evidence-${{ github.run_attempt }}
+          name: installed-package-evidence-${{ github.event.pull_request.number || 'push' }}-${{ steps.source.outputs.tree }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/test-*/environment.lock
             ${{ runner.temp }}/test-*/unit.log
