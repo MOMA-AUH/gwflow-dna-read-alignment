@@ -166,8 +166,8 @@ def align_reads(
     if image is None:
         manifest = json.loads(files(__package__).joinpath("image-manifest.json").read_text(encoding="utf-8"))
         if not manifest:
-            raise ValueError("This build has no published mapping image. Pass image= with an absolute SIF path.")
-        image = manifest["mapping"]["registry_ref"]
+            raise ValueError("This build has no published alignment image. Pass image= with an absolute SIF path.")
+        image = manifest["alignment"]["registry_ref"]
     else:
         image = Path(image)
         if not image.is_absolute() or not image.name:

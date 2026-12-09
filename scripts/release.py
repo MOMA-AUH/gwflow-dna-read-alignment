@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from mapping_image import REGISTRY, ROOT, SHA, checksum
+from alignment_image import REGISTRY, ROOT, SHA, checksum
 
 PACKAGE = "gwflow-dna-read-alignment"
 ORG = "MOMA-AUH"
@@ -114,7 +114,7 @@ def metadata(directory, save=False):
                 "fingerprint": fingerprint, "sif_sha256": sha}
     path = directory / "release.json"
     sums = directory / "SHA256SUMS"
-    line = f"{identity['conda_sha256']}  {artifact.name}\n{sha}  mapping.sif\n"
+    line = f"{identity['conda_sha256']}  {artifact.name}\n{sha}  alignment.sif\n"
     if save:
         with path.open("x") as stream:
             stream.write(json.dumps(identity, indent=2) + "\n")

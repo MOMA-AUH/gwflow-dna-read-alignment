@@ -1,4 +1,4 @@
-"""Verify the baseline outputs of the installed workflow using the mapping image."""
+"""Verify the baseline outputs of the installed workflow using the alignment image."""
 
 import json
 import re

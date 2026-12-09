@@ -18,7 +18,7 @@ url = urlparse(record["url"])
 digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
 expected_manifest = {}
 if os.environ.get("IMAGE_REF"):
-    expected_manifest["mapping"] = {
+    expected_manifest["alignment"] = {
         "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]
     }
 manifest = Path(files("gwflow_dna_read_alignment") / "image-manifest.json")

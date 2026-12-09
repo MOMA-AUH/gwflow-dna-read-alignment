@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class DnaMappingParameters:
-    """Optional overrides for the tools in the mapping image."""
+    """Optional overrides for the tools in the alignment image."""
 
     minimum_read_length: int | None = None
     minimum_adapter_overlap: int | None = None

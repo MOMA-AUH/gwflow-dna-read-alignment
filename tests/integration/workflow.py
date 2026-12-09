@@ -55,7 +55,7 @@ for key, sample in json.loads((here / "samples.json").read_text()).items():
     parameters = DnaMappingParameters(**(defaults | sample.get("overrides", {})))
     mapping = gwf.task(
         align_reads(sample_name=sample["sample_name"], fastq_pairs=pairs,
-                reference=reference, parameters=parameters, image=os.environ.get("MAPPING_SIF"),
+                reference=reference, parameters=parameters, image=os.environ.get("ALIGNMENT_SIF"),
                 resources={"default": limits}),
         alias="map", key=key, result_dir=f"mapping/{key}",
     )

@@ -17,8 +17,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-CONTEXT = ROOT / "images/mapping"
-NAME = "moma-auh/gwflow-task-map-dna-mapping"
+CONTEXT = ROOT / "images/alignment"
+NAME = "moma-auh/gwflow-dna-read-alignment"
 REGISTRY = f"oras://ghcr.io/{NAME}"
 BUILD_OPTIONS = ["--arch", "amd64", "--disable-cache"]
 SHA = r"[0-9a-f]{64}"
@@ -131,7 +131,7 @@ def test_image(path):
         raise ValueError("SIF contains a different image definition")
     subprocess.run(["apptainer", "test", "--cleanenv", str(path)], check=True)
     command = ["apptainer", "exec", "--cleanenv", str(path)]
-    lock = subprocess.check_output([*command, "cat", "/opt/mapping.lock"])
+    lock = subprocess.check_output([*command, "cat", "/opt/alignment.lock"])
     if lock != (CONTEXT / "conda-linux-64.lock").read_bytes():
         raise ValueError("SIF contains a different environment lock")
     # Require each executable to start successfully even for older %test scripts.
@@ -155,14 +155,14 @@ def verify(directory):
     saved = json.loads((directory / "candidate.json").read_text())
     inputs = image_inputs(saved["inputs"]["tools"])
     if (saved["inputs"] != inputs or saved["fingerprint"] != fingerprint(inputs)
-            or saved["sif_sha256"] != checksum(directory / "mapping.sif")
+            or saved["sif_sha256"] != checksum(directory / "alignment.sif")
             or saved["commit"] != os.environ["GITHUB_SHA"]):
         raise ValueError("Saved image identities differ from the tagged source or SIF")
     return saved
 
 
 def prepare(directory, ci=False):
-    image = directory / "mapping.sif"
+    image = directory / "alignment.sif"
     if (directory / "candidate.json").exists():
         verify(directory)
         test_image(image)
@@ -189,13 +189,13 @@ def publish(directory):
     if saved["cache_digest"] and digest != saved["cache_digest"]:
         raise ValueError("The cached image fingerprint now resolves to a different manifest")
     if digest is None:
-        transfer(["push", str(directory / "mapping.sif"), f"{REGISTRY}:{tag}"])
+        transfer(["push", str(directory / "alignment.sif"), f"{REGISTRY}:{tag}"])
         digest = resolve(tag)
     ref = f"{REGISTRY}@{digest}"
     with tempfile.TemporaryDirectory() as temp:
         pull(ref, Path(temp) / "registry.sif", saved["sif_sha256"])
         package = subprocess.check_output([
-            "gh", "api", "orgs/MOMA-AUH/packages/container/gwflow-task-map-dna-mapping"], text=True)
+            "gh", "api", "orgs/MOMA-AUH/packages/container/gwflow-dna-read-alignment"], text=True)
         visibility = json.loads(package)["visibility"]
         if visibility == "public":
             pull(ref, Path(temp) / "anonymous.sif", saved["sif_sha256"], anonymous=True)

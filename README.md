@@ -13,7 +13,7 @@ conda install --override-channels -c MOMA-AUH -c gwforg -c conda-forge \
     "gwflow=${gwflow_version}" "MOMA-AUH::gwflow-dna-read-alignment=${task_version}=${task_build}"
 ```
 
-The published build records the exact mapping image. On the first preview or run, gwflow pulls the image into its shared cache. Workers use the cached SIF. The default cache is `~/.cache/gwflow/images`. If that path is not shared, set `GWFLOW_IMAGE_CACHE` to a directory at the same path on the frontend and all workers. For a private image, configure Apptainer credentials on the frontend before the first pull. [Released build setup](docs/releasing.md#use-a-released-build)
+The published build records the exact alignment image. On the first preview or run, gwflow pulls the image into its shared cache. Workers use the cached SIF. The default cache is `~/.cache/gwflow/images`. If that path is not shared, set `GWFLOW_IMAGE_CACHE` to a directory at the same path on the frontend and all workers. For a private image, configure Apptainer credentials on the frontend before the first pull. [Released build setup](docs/releasing.md#use-a-released-build)
 
 To use a development checkout, activate your workflow environment with gwflow already installed. Run this command from the root of the task repository. Pass an absolute SIF path as `image=` when you call `align_reads`. To build a SIF from the checkout, follow the [local build instructions](#build-and-test-locally).
 
@@ -113,10 +113,10 @@ set -euo pipefail
 build_dir=$(mktemp -d "${scratch_root:?}/map-dna.XXXXXXXX")
 channels=(--override-channels -c MOMA-AUH -c gwforg -c conda-forge)
 conda env create -p "$build_dir/tools" -f environment.yml
-(cd images/mapping && apptainer build --fakeroot "$build_dir/mapping.sif" Apptainer.def)
-export MAPPING_SIF="$build_dir/mapping.sif"
-sha256sum "$MAPPING_SIF" | tee "$build_dir/mapping.sif.sha256"
-apptainer exec --cleanenv "$MAPPING_SIF" samtools --version
+(cd images/alignment && apptainer build --fakeroot "$build_dir/alignment.sif" Apptainer.def)
+export ALIGNMENT_SIF="$build_dir/alignment.sif"
+sha256sum "$ALIGNMENT_SIF" | tee "$build_dir/alignment.sif.sha256"
+apptainer exec --cleanenv "$ALIGNMENT_SIF" samtools --version
 
 mkdir "$build_dir/source"
 cp -R LICENSE README.md pyproject.toml src conda-recipe "$build_dir/source/"
@@ -128,9 +128,9 @@ conda create -y -p "$build_dir/env" --override-channels -c "file://$build_dir/ch
 conda activate "$build_dir/env"
 ```
 
-The build copies working-tree sources. The image definition pins the base image by digest. The image includes the locked tool versions and SHA-256 checksums at `/opt/mapping.lock`. The development package has an empty image manifest.
+The build copies working-tree sources. The image definition pins the base image by digest and installs the tools in the `alignment` Conda environment. The image includes the locked tool versions and SHA-256 checksums at `/opt/alignment.lock`. The development package has an empty image manifest.
 
-To try the sample workflow with your own inputs, copy the three files from `examples/hpc/` into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `MAPPING_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
+To try the sample workflow with your own inputs, copy the three files from `examples/hpc/` into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `ALIGNMENT_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
 
 ### Validate the local installation
 
@@ -138,7 +138,7 @@ Activate the fresh package environment. Run the tests from the repository root. 
 
 ```bash
 python -m unittest discover -s tests/unit -v
-python tests/integration/run_local.py --image "$MAPPING_SIF" --workdir "$build_dir/fixture"
+python tests/integration/run_local.py --image "$ALIGNMENT_SIF" --workdir "$build_dir/fixture"
 ```
 
 The fixture creates synthetic data under its work directory. It checks mapping with tool defaults and with the example profile. It also checks mate-validation failures, cleanup, indexed access, reuse, and separate attempts after caller changes. Keep approved production data on the cluster.

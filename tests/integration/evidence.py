@@ -20,12 +20,12 @@ def build_evidence(work, image, lock):
         image_sha = hashlib.file_digest(stream, "sha256").hexdigest()
     manifest = json.loads(package_root.joinpath("image-manifest.json").read_text())
     if manifest:
-        assert manifest["mapping"]["sif_sha256"] == image_sha, manifest
+        assert manifest["alignment"]["sif_sha256"] == image_sha, manifest
 
     def run_image(*args):
         return subprocess.check_output(image_command(work, image, *args))
 
-    assert run_image("cat", "/opt/mapping.lock") == lock.read_bytes(), "Embedded image lock differs"
+    assert run_image("cat", "/opt/alignment.lock") == lock.read_bytes(), "Embedded image lock differs"
     tools = {}
     image_packages = {}
     for tool, option, expected in (("bwa-mem2", "version", "2.3"),
@@ -52,5 +52,5 @@ def build_evidence(work, image, lock):
         "image_tools": tools,
         "image_conda_packages": image_packages,
         "sif_sha256": image_sha,
-        "image_registry_ref": manifest.get("mapping", {}).get("registry_ref"),
+        "image_registry_ref": manifest.get("alignment", {}).get("registry_ref"),
     }

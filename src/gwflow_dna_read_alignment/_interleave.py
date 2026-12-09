@@ -1,4 +1,4 @@
-"""Stream synchronized FASTQ records inside the mapping image."""
+"""Stream synchronized FASTQ records inside the alignment image."""
 
 import sys
 

@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import mapping_image
+import alignment_image
 import release
 
 
@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.work = Path(temp.name)
         env = patch.dict(os.environ, {
-            "IMAGE_REF": mapping_image.REGISTRY + "@sha256:" + "1" * 64, "SIF_SHA": "2" * 64,
+            "IMAGE_REF": alignment_image.REGISTRY + "@sha256:" + "1" * 64, "SIF_SHA": "2" * 64,
             "FINGERPRINT": "3" * 64, "GITHUB_SHA": "4" * 40, "GITHUB_REF_NAME": "v" + release.project_version(),
             "GITHUB_ACTOR": "runner", "GH_TOKEN": "fixture",
         })
@@ -44,7 +44,7 @@ directory = Path(args[args.index("--output-folder") + 1], "noarch")
 source = Path(args[-1]).parent
 assert list(source.glob("src/gwflow_dna_read_alignment/*.py"))
 manifest = source / "src/gwflow_dna_read_alignment/image-manifest.json"
-assert json.loads(manifest.read_text()) == {"mapping": {
+assert json.loads(manifest.read_text()) == {"alignment": {
     "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]}}
 directory.mkdir(parents=True)
 (directory / "test.conda").write_bytes(b"synthetic build")
@@ -57,13 +57,13 @@ directory.mkdir(parents=True)
 
     def test_fingerprint_covers_image_files_tools_and_arguments(self):
         context = self.work / "context"
-        shutil.copytree(mapping_image.CONTEXT, context)
-        with patch.object(mapping_image, "CONTEXT", context):
+        shutil.copytree(alignment_image.CONTEXT, context)
+        with patch.object(alignment_image, "CONTEXT", context):
             def key(version="A"):
-                return mapping_image.fingerprint(mapping_image.image_inputs({"tool": version}))
+                return alignment_image.fingerprint(alignment_image.image_inputs({"tool": version}))
             first = key()
             self.assertNotEqual(first, key("B"))
-            with patch.object(mapping_image, "BUILD_OPTIONS", ["--arch", "amd64", "--reproducible"]):
+            with patch.object(alignment_image, "BUILD_OPTIONS", ["--arch", "amd64", "--reproducible"]):
                 self.assertNotEqual(first, key())
             (self.work / "pyproject.toml").write_text("version = '9.9.9'")
             self.assertEqual(first, key())
@@ -82,12 +82,12 @@ directory.mkdir(parents=True)
                 token = io.BytesIO(b'{"token":"fixture"}')
                 error = HTTPError("https://registry.invalid", status, "", {},
                                   io.BytesIO(json.dumps({"errors": [{"code": code}]}).encode()))
-                with patch.object(mapping_image, "urlopen", side_effect=[token, error]):
+                with patch.object(alignment_image, "urlopen", side_effect=[token, error]):
                     if code in {"MANIFEST_UNKNOWN", "NAME_UNKNOWN"}:
-                        self.assertIsNone(mapping_image.resolve("build-test"))
+                        self.assertIsNone(alignment_image.resolve("build-test"))
                     else:
                         with self.assertRaises(HTTPError):
-                            mapping_image.resolve("build-test")
+                            alignment_image.resolve("build-test")
 
     def test_saved_package_is_bound_to_commit_image_and_tested_bytes(self):
         path = self.work / f"{release.PACKAGE}-{release.project_version()}-py_0.conda"

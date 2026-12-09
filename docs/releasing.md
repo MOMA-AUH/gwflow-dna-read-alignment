@@ -6,7 +6,7 @@ The source version identifies a local development build. A maintainer chooses th
 
 Enable Actions for the repository. Keep the default workflow token read-only. Protect the default branch and require the GitHub Actions check named `mapping-ci`. Apply the update and deletion rules to `v*` tags. Grant tag creation only to authorized maintainers through the organization's release process.
 
-Give the repository Actions access to the GHCR package `gwflow-task-map-dna-mapping` in the MOMA-AUH organization. The image upload job requests `packages: write`. The image lookup and installation checks request `packages: read`. Keep the `build-<fingerprint>` tags and their manifests while any supported Conda build references their digests. If you make the image public later, test an anonymous digest pull at that time.
+Give the repository Actions access to the GHCR package `gwflow-dna-read-alignment` in the MOMA-AUH organization. The image upload job requests `packages: write`. The image lookup and installation checks request `packages: read`. Keep the `build-<fingerprint>` tags and their manifests while any supported Conda build references their digests. If you make the image public later, test an anonymous digest pull at that time.
 
 Create the GitHub environment `anaconda-release`. Limit its deployments to protected release tags. Store a scoped `ANACONDA_API_TOKEN` in that environment. Give the token upload access for the mapping package in the MOMA-AUH Anaconda.org channel. Only the Conda upload job uses it. The release notes job requests `contents: write`.
 
@@ -30,7 +30,7 @@ The build fingerprint includes the pinned base, platform, image definition, copi
 
 The image upload job checks the fingerprint tag again. It publishes the tested SIF through Apptainer ORAS transport on a miss. It pulls the registry digest into a new file, compares the SIF checksum and tests the pulled file. For a public package it repeats retrieval with anonymous credentials and an empty cache. The manifest digest identifies the registry object. The SIF SHA-256 identifies the local file. [Apptainer registry guide](https://apptainer.org/docs/user/latest/registry.html)
 
-The package build copies the working sources, injects `mapping.registry_ref` and `mapping.sif_sha256` into the copy, and disables Conda's automatic upload. The workflow saves the Conda file, `release.json` and `SHA256SUMS` before testing. The qualification job installs the saved artifact and runs both test suites. The integration fixture starts with an empty gwflow image cache and checks that the automatically pulled SIF matches the released checksum.
+The package build copies the working sources, injects `alignment.registry_ref` and `alignment.sif_sha256` into the copy, and disables Conda's automatic upload. The workflow saves the Conda file, `release.json` and `SHA256SUMS` before testing. The qualification job installs the saved artifact and runs both test suites. The integration fixture starts with an empty gwflow image cache and checks that the automatically pulled SIF matches the released checksum.
 
 The upload job compares any existing Anaconda.org distribution with the saved checksum and file contents. A fresh channel environment then installs the exact version and build using a new package cache. The channel test checks the downloaded bytes, installed Conda record, embedded image manifest and full fixture. Each test job saves the environment lock, unit log and fixture evidence with its run attempt. The release notes contain the tested installation command.
 

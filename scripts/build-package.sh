@@ -22,7 +22,7 @@ path = Path(sys.argv[1])
 if json.loads(path.read_text()) != {}:
     sys.exit("The source manifest must be empty")
 if os.environ.get("IMAGE_REF"):
-    path.write_text(json.dumps({"mapping": {
+    path.write_text(json.dumps({"alignment": {
         "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]
     }}, indent=2) + "\n")
 PY

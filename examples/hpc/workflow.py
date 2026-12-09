@@ -41,7 +41,7 @@ gwf.task(
         fastq_pairs=pairs,
         reference=reference,
         parameters=DnaMappingParameters(**(profile | config.get("mapping_overrides", {}))),
-        image=os.environ.get("MAPPING_SIF"),
+        image=os.environ.get("ALIGNMENT_SIF"),
         resources=config["resources"],
     ),
     alias="map",

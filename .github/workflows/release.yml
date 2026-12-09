@@ -53,7 +53,7 @@ jobs:
       - name: Verify the saved candidate, test the registry hit or build on a confirmed miss
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/mapping_image.py prepare "$RUNNER_TEMP/image"
+        run: python3 scripts/alignment_image.py prepare "$RUNNER_TEMP/image"
       - if: steps.saved.outputs.id == ''
         uses: actions/upload-artifact@v7
         with:
@@ -88,7 +88,7 @@ jobs:
         id: registry
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/mapping_image.py publish "$RUNNER_TEMP/image"
+        run: python3 scripts/alignment_image.py publish "$RUNNER_TEMP/image"
 
   build-package:
     needs: upload-image
@@ -156,7 +156,7 @@ jobs:
       - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
+        run: python3 scripts/alignment_image.py pull "$RUNNER_TEMP/alignment.sif"
       - name: Run installed unit tests and the full synthetic fixture
         shell: bash -el {0}
         env:
@@ -164,7 +164,7 @@ jobs:
           APPTAINER_DOCKER_PASSWORD: ${{ github.token }}
         run: |
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/qualification" 1.1.0
+            "$RUNNER_TEMP/alignment.sif" "$RUNNER_TEMP/qualification" 1.1.0
       - uses: actions/upload-artifact@v7
         with:
           name: release-qualification-${{ github.run_attempt }}
@@ -229,7 +229,7 @@ jobs:
       - run: python3 scripts/release.py verify "$RUNNER_TEMP/package"
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
+        run: python3 scripts/alignment_image.py pull "$RUNNER_TEMP/alignment.sif"
       - name: Install from the public channel and run the installed fixture
         shell: bash -el {0}
         env:
@@ -237,7 +237,7 @@ jobs:
           APPTAINER_DOCKER_PASSWORD: ${{ github.token }}
         run: |
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
+            "$RUNNER_TEMP/alignment.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
       - uses: actions/upload-artifact@v7
         with:
           name: channel-qualification-${{ github.run_attempt }}

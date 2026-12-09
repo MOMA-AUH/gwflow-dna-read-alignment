@@ -131,7 +131,7 @@ def exercise(work, image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", required=True, type=Path, help="Path to the cluster's Apptainer mapping SIF")
+    parser.add_argument("--image", required=True, type=Path, help="Path to the cluster's Apptainer alignment SIF")
     parser.add_argument("--workdir", required=True, type=Path, help="Empty or new scratch directory")
     args = parser.parse_args()
     if not __debug__:
@@ -155,13 +155,13 @@ def main():
     samples["tool_defaults"] = {**samples["single"], "use_profile": False}
     write_samples(samples)
     generate(work / "data")
-    evidence = build_evidence(work, image, ROOT / "images/mapping/conda-linux-64.lock")
+    evidence = build_evidence(work, image, ROOT / "images/alignment/conda-linux-64.lock")
     if evidence["image_registry_ref"]:
-        os.environ.pop("MAPPING_SIF", None)
+        os.environ.pop("ALIGNMENT_SIF", None)
         cache = work / "image-cache"
         os.environ["GWFLOW_IMAGE_CACHE"] = str(cache)
     else:
-        os.environ["MAPPING_SIF"] = str(image)
+        os.environ["ALIGNMENT_SIF"] = str(image)
     for tool in (("samtools", "faidx"), ("bwa-mem2", "index")):
         subprocess.run(image_command(work, image, *tool, "data/reference.fa"), check=True)
     gwflow("config", "set", "backend", "local")

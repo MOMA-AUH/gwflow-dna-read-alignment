@@ -27,7 +27,7 @@ PARAMETERS = DnaMappingParameters(
     bwa_batch_size=100_000_000,
 )
 PAIR = FastqPair("r1.fq.gz", "r2.fq.gz", ReadGroup("lane1", "lib1", "ILLUMINA", "unit1"))
-IMAGE = "/local/mapping.sif"
+IMAGE = "/local/alignment.sif"
 
 
 def build_task(**changes):
@@ -110,21 +110,21 @@ class InputTests(unittest.TestCase):
 
 class MappingTests(unittest.TestCase):
     def test_local_image_override_requires_absolute_path(self):
-        for image in ("", "mapping.sif", "oras://example/mapping", "/"):
+        for image in ("", "alignment.sif", "oras://example/alignment", "/"):
             with self.subTest(image=image), self.assertRaises((ValueError, TypeError)):
                 build_task(image=image)
 
     def test_uses_published_image_unless_caller_supplies_local_image(self):
-        reference = "oras://ghcr.io/example/mapping@sha256:" + "a" * 64
+        reference = "oras://ghcr.io/example/alignment@sha256:" + "a" * 64
         with TemporaryDirectory() as directory:
             package = Path(directory)
             manifest = package / "image-manifest.json"
             manifest.write_text("{}")
             (package / "_interleave.py").write_text("")
             with patch("gwflow_dna_read_alignment.mapping.files", return_value=package):
-                with self.assertRaisesRegex(ValueError, "no published mapping image"):
+                with self.assertRaisesRegex(ValueError, "no published alignment image"):
                     build_task(image=None)
-                manifest.write_text(json.dumps({"mapping": {"registry_ref": reference}}))
+                manifest.write_text(json.dumps({"alignment": {"registry_ref": reference}}))
                 for override, expected in ((None, reference), (Path(IMAGE), IMAGE)):
                     with self.subTest(override=override):
                         task = build_task(image=override)

@@ -1,4 +1,4 @@
-name: mapping
+name: alignment
 channels:
   - conda-forge
   - bioconda
