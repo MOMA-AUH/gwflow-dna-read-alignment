@@ -94,4 +94,4 @@ python -m unittest discover -s tests/unit -v
 python tests/integration/run_local.py --image "$MAPPING_SIF" --workdir "$build_dir/fixture"
 ```
 
-The fixture creates synthetic data under its work directory. It exercises mapping, mate-validation failures, cleanup, indexed access, reuse, and separate attempts after caller changes. Keep approved production data on the cluster. [Comparison and production benchmarking](docs/benchmarking.md)
+The fixture creates synthetic data under its work directory. It exercises mapping, mate-validation failures, cleanup, indexed access, reuse, and separate attempts after caller changes. Keep approved production data on the cluster.
