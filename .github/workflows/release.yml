@@ -159,9 +159,12 @@ jobs:
         run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
       - name: Run installed unit tests and the full synthetic fixture
         shell: bash -el {0}
+        env:
+          APPTAINER_DOCKER_USERNAME: ${{ github.actor }}
+          APPTAINER_DOCKER_PASSWORD: ${{ github.token }}
         run: |
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/qualification" 1.0.0
+            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/qualification" 1.1.0
       - uses: actions/upload-artifact@v7
         with:
           name: release-qualification-${{ github.run_attempt }}
@@ -229,9 +232,12 @@ jobs:
         run: python3 scripts/mapping_image.py pull "$RUNNER_TEMP/mapping.sif"
       - name: Install from the public channel and run the installed fixture
         shell: bash -el {0}
+        env:
+          APPTAINER_DOCKER_USERNAME: ${{ github.actor }}
+          APPTAINER_DOCKER_PASSWORD: ${{ github.token }}
         run: |
           bash scripts/validate-package.sh "$RUNNER_TEMP"/package/*.conda \
-            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/channel-test" 1.0.0 channel
+            "$RUNNER_TEMP/mapping.sif" "$RUNNER_TEMP/channel-test" 1.1.0 channel
       - uses: actions/upload-artifact@v7
         with:
           name: channel-qualification-${{ github.run_attempt }}

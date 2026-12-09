@@ -1,6 +1,7 @@
 """One managed gwflow Task per sample, with a producer for each retained file."""
 
 import hashlib
+import json
 import os
 import shlex
 from collections import defaultdict
@@ -149,18 +150,24 @@ def map_dna(
     fastq_pairs: Sequence[FastqPair],
     reference: ReferenceBundle,
     parameters: DnaMappingParameters,
-    image: str | os.PathLike,
+    image: str | os.PathLike | None = None,
     resources: Mapping[str, Mapping] | None = None,
 ) -> Task:
-    """Map the sample, mark duplicates by library, and retain an indexed CRAM and reports."""
+    """Map the sample using the released image or an explicit local SIF."""
     pairs = validate_sample(sample_name, fastq_pairs)
     if not isinstance(reference, ReferenceBundle):
         raise TypeError("reference must be a ReferenceBundle")
     if not isinstance(parameters, DnaMappingParameters):
         raise TypeError("parameters must be DnaMappingParameters")
-    image = Path(image)
-    if not image.is_absolute() or not image.name:
-        raise ValueError("image must be an absolute path to the staged Apptainer SIF")
+    if image is None:
+        manifest = json.loads(files(__package__).joinpath("image-manifest.json").read_text(encoding="utf-8"))
+        if not manifest:
+            raise ValueError("This build has no published mapping image. Pass image= with an absolute SIF path.")
+        image = manifest["mapping"]["registry_ref"]
+    else:
+        image = Path(image)
+        if not image.is_absolute() or not image.name:
+            raise ValueError("image must be an absolute path to the local Apptainer SIF")
     if resources is None:
         resources = {}
     if not isinstance(resources, Mapping) or not all(

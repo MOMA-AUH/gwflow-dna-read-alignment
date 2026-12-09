@@ -52,4 +52,5 @@ def build_evidence(work, image, lock):
         "image_tools": tools,
         "image_conda_packages": image_packages,
         "sif_sha256": image_sha,
+        "image_registry_ref": manifest.get("mapping", {}).get("registry_ref"),
     }

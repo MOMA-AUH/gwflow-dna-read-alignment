@@ -1,6 +1,9 @@
+import json
 import unittest
 from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from gwflow import Workflow
 from gwflow_task_map_dna import (
@@ -107,10 +110,26 @@ class InputTests(unittest.TestCase):
 
 
 class MappingTests(unittest.TestCase):
-    def test_requires_absolute_staged_image(self):
-        for image in ("", "mapping.sif", "oras://example/mapping", "/", None):
+    def test_local_image_override_requires_absolute_path(self):
+        for image in ("", "mapping.sif", "oras://example/mapping", "/"):
             with self.subTest(image=image), self.assertRaises((ValueError, TypeError)):
                 build_task(image=image)
+
+    def test_uses_published_image_unless_caller_supplies_local_image(self):
+        reference = "oras://ghcr.io/example/mapping@sha256:" + "a" * 64
+        with TemporaryDirectory() as directory:
+            package = Path(directory)
+            manifest = package / "image-manifest.json"
+            manifest.write_text("{}")
+            (package / "_interleave.py").write_text("")
+            with patch("gwflow_task_map_dna.mapping.files", return_value=package):
+                with self.assertRaisesRegex(ValueError, "no published mapping image"):
+                    build_task(image=None)
+                manifest.write_text(json.dumps({"mapping": {"registry_ref": reference}}))
+                for override, expected in ((None, reference), (Path(IMAGE), IMAGE)):
+                    with self.subTest(override=override):
+                        task = build_task(image=override)
+                        self.assertEqual({target.image for target in task.targets.values()}, {expected})
 
     def test_reference_staged_under_one_basename(self):
         staged = build_task().targets["map_pair_0"].stage_as

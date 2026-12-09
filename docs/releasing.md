@@ -20,7 +20,7 @@ The hosted Ubuntu jobs install native x86-64 Apptainer. They need access to GitH
 4. Wait for the default-branch push run of `ci.yml` to complete successfully.
 5. When authorized to publish, tag that commit with `v` followed by the exact package version.
 
-CI builds the locked SIF and a noarch Conda package. It runs both installed test suites in a fresh environment for each selected gwflow version. The list of versions contains 1.0.0 and the latest stable 1.x in the channel, once each. The `mapping-ci` job requires a successful qualification. The release guard checks that the tagged commit belongs to the default branch and has a successful push run with that check.
+CI builds the locked SIF and a noarch Conda package. It runs both installed test suites in a fresh environment for each selected gwflow version. The list of versions contains 1.1.0 and the latest stable 1.x in the channel, once each. The `mapping-ci` job requires a successful qualification. The release guard checks that the tagged commit belongs to the default branch and has a successful push run with that check.
 
 ## Follow the publication
 
@@ -30,9 +30,9 @@ The build fingerprint includes the pinned base, platform, image definition, copi
 
 The image upload job checks the fingerprint tag again. It publishes the tested SIF through Apptainer ORAS transport on a miss. It pulls the registry digest into a new file, compares the SIF checksum and tests the pulled file. For a public package it repeats retrieval with anonymous credentials and an empty cache. The manifest digest identifies the registry object. The SIF SHA-256 identifies the local file. [Apptainer registry guide](https://apptainer.org/docs/user/latest/registry.html)
 
-The package build copies the working sources, injects `mapping.registry_ref` and `mapping.sif_sha256` into the copy, and disables Conda's automatic upload. The workflow saves the Conda file, `release.json` and `SHA256SUMS` before testing. The qualification job installs the saved artifact and runs both suites with the digest-pulled SIF.
+The package build copies the working sources, injects `mapping.registry_ref` and `mapping.sif_sha256` into the copy, and disables Conda's automatic upload. The workflow saves the Conda file, `release.json` and `SHA256SUMS` before testing. The qualification job installs the saved artifact and runs both test suites. The integration fixture starts with an empty gwflow image cache and checks that the automatically pulled SIF matches the released checksum.
 
-The upload job compares any existing Anaconda.org distribution with the saved checksum and file contents. A fresh channel environment then installs the exact version and build using a new package cache. The channel test checks the downloaded bytes, installed Conda record, embedded image manifest and full fixture. Each test job saves the environment lock, unit log and fixture evidence with its run attempt. The release notes contain the tested installation and staging commands.
+The upload job compares any existing Anaconda.org distribution with the saved checksum and file contents. A fresh channel environment then installs the exact version and build using a new package cache. The channel test checks the downloaded bytes, installed Conda record, embedded image manifest and full fixture. Each test job saves the environment lock, unit log and fixture evidence with its run attempt. The release notes contain the tested installation command.
 
 ## Resume a run
 
@@ -40,6 +40,6 @@ Open the existing tagged run. Inspect the failed job and its logs. Correct a tra
 
 A complete rerun also checks for the original `sif-candidate` and `release-package` artifacts by run ID. It verifies saved checksums and source identities. A matching remote SIF, Conda distribution or release is reused. A conflict stops publication. Investigate it before deciding on a new release identity. Keep saved artifacts available through the retry period.
 
-## Stage a released build
+## Use a released build
 
-Use the exact channel, version, build and gwflow version in the GitHub release notes. The notes supply the immutable ORAS reference and SIF checksum. Pull the SIF on a host with registry access into a directory visible to all workers. Verify its SHA-256 before setting the absolute `MAPPING_SIF` path in the orchestrator. Follow the [HPC example and resource guide](../README.md) to preview the worker jobs.
+Use the exact channel, version, build and gwflow version in the GitHub release notes. The installed package supplies its digest-pinned ORAS reference to gwflow. The frontend needs registry access on the first pull. If the image is private, configure Apptainer credentials on the frontend. Set `GWFLOW_IMAGE_CACHE` if the default cache path is not shared with the workers. Follow the [HPC example and resource guide](../README.md) to preview the worker jobs.

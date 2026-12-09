@@ -20,7 +20,7 @@ requirements:
     - setuptools >=77
   run:
     - python >=3.12,<3.13
-    - gwflow >=1.0.0,<2
+    - gwflow >=1.1.0,<2
 
 test:
   imports:

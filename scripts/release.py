@@ -16,6 +16,7 @@ from mapping_image import REGISTRY, ROOT, SHA, checksum
 
 PACKAGE = "gwflow-task-map-dna"
 ORG = "MOMA-AUH"
+MIN_GWFLOW = "1.1.0"
 
 
 def api(path, missing=False):
@@ -88,9 +89,9 @@ def versions():
     available = {row["version"] for row in data["files"]
                  if "main" in row["labels"] and row["basename"].startswith(("noarch/", "linux-64/"))
                  and re.fullmatch(r"1(?:\.\d+)+(?:\.post\d+)?", row["version"])}
-    if "1.0.0" not in available:
-        raise ValueError("The MOMA-AUH channel lacks gwflow 1.0.0")
-    for version in sorted({"1.0.0", max(available, key=Version)}, key=Version):
+    if MIN_GWFLOW not in available:
+        raise ValueError(f"The MOMA-AUH channel lacks gwflow {MIN_GWFLOW}")
+    for version in sorted({MIN_GWFLOW, max(available, key=Version)}, key=Version):
         print(version)
 
 
@@ -162,19 +163,17 @@ def publish_notes(directory):
     notes = f"""Source commit `{source}`. Package version `{data['version']}`, build `{data['build']}`.
 Conda file `{data['filename']}` has SHA-256 `{data['conda_sha256']}`.
 Image fingerprint `{data['fingerprint']}`.
-Registry manifest digest `{data['image_ref'].split('@')[1]}`.
+Registry image `{data['image_ref']}`.
 SIF SHA-256 `{data['sif_sha256']}`.
 
-Install on x86-64 Linux. Stage the image in a directory shared by all workers.
+Install on x86-64 Linux. gwflow pulls the packaged image automatically when the cache is cold.
 
 ```bash
 conda create -n mapping-{data['version']} --override-channels -c MOMA-AUH -c gwforg -c conda-forge \\
-  python=3.12 gwflow=1.0.0 MOMA-AUH::{PACKAGE}={data['version']}={data['build']}
-cd "${{MAPPING_IMAGE_DIR:?set to an absolute, worker-visible directory}}"
-apptainer pull --disable-cache mapping.sif '{data['image_ref']}'
-echo '{data['sif_sha256']}  mapping.sif' | sha256sum -c -
-export MAPPING_SIF="$PWD/mapping.sif"
+  python=3.12 gwflow={MIN_GWFLOW} MOMA-AUH::{PACKAGE}={data['version']}={data['build']}
 ```
+
+If the default image cache is not shared, set `GWFLOW_IMAGE_CACHE` to a directory at the same path on the frontend and all workers. For a private image, configure Apptainer credentials on the frontend before the first pull.
 
 [Default-branch CI](https://github.com/{repo}/actions/runs/{os.environ['SOURCE_CI']})
 

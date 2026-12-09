@@ -35,7 +35,7 @@ def count_mapped(cram, crai, reference, image):
 limits = {"cores": 1, "memory": "2g", "walltime": "00:10:00"}
 gwf = Workflow(defaults=limits)
 here = Path(__file__).parent
-image = os.environ["MAPPING_SIF"]
+local_image = os.environ["FIXTURE_SIF"]
 profile = tomllib.loads((here / "mapping-profile.toml").read_text())["mapping"]
 reference = ReferenceBundle(
     fasta="data/reference.fa", fai="data/reference.fa.fai",
@@ -54,11 +54,11 @@ for key, sample in json.loads((here / "samples.json").read_text()).items():
     parameters = DnaMappingParameters(**(profile | sample.get("overrides", {})))
     mapping = gwf.task(
         map_dna(sample_name=sample["sample_name"], fastq_pairs=pairs,
-                reference=reference, parameters=parameters, image=image,
+                reference=reference, parameters=parameters, image=os.environ.get("MAPPING_SIF"),
                 resources={"default": limits}),
         alias="map", key=key, result_dir=f"mapping/{key}",
     )
     gwf.task(
-        count_mapped(mapping.outputs["cram"], mapping.outputs["crai"], reference, image),
+        count_mapped(mapping.outputs["cram"], mapping.outputs["crai"], reference, local_image),
         alias="count", key=key, result_dir=f"counts/{key}",
     )

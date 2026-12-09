@@ -2,48 +2,56 @@
 
 Map paired-end, non-UMI DNA FASTQs to a prepared reference. Register one gwflow Task per sample. Each Task aligns its read groups with BWA-MEM2, marks duplicates within each library with Samtools, and retains an indexed, coordinate-sorted CRAM 3.0.
 
-## Build and install locally
+## Install for a workflow
 
-Use native Apptainer on x86-64 Linux. The calling environment uses Python 3.12 and gwflow 1.x. Pin gwflow to an exact version for validation. The development Conda package is `gwflow-task-map-dna=0.2.1.dev0=py_0`.
+Install the package in the Python 3.12 environment that runs your workflow. It requires gwflow 1.1.0 or later in the 1.x series. Use native Apptainer on x86-64 Linux.
 
-Run the following commands in Bash from the repository root. Set `scratch_root` to an existing absolute directory on shared storage. Choose a directory visible to the frontend and all workers. The image build needs a node with Apptainer build support and read access to Docker Hub and the Conda channels.
+For a published build, take `task_version`, `task_build` and `gwflow_version` from the GitHub release notes. Set these variables in Bash, then install into your active workflow environment.
 
 ```bash
-set -euo pipefail
-build_dir=$(mktemp -d "${scratch_root:?}/map-dna.XXXXXXXX")
-channels=(--override-channels -c MOMA-AUH -c gwforg -c conda-forge)
-conda env create -p "$build_dir/tools" -f environment.yml
-(cd images/mapping && apptainer build --fakeroot "$build_dir/mapping.sif" Apptainer.def)
-export MAPPING_SIF="$build_dir/mapping.sif"
-sha256sum "$MAPPING_SIF" | tee "$build_dir/mapping.sif.sha256"
-apptainer exec --cleanenv "$MAPPING_SIF" samtools --version
-
-mkdir "$build_dir/source"
-cp -R LICENSE README.md pyproject.toml src conda-recipe "$build_dir/source/"
-conda run -p "$build_dir/tools" conda-build --no-anaconda-upload "${channels[@]}" \
-    --output-folder "$build_dir/channel" "$build_dir/source/conda-recipe"
-conda create -y -p "$build_dir/env" --override-channels -c "file://$build_dir/channel" \
-    -c MOMA-AUH -c gwforg -c conda-forge \
-    'python=3.12' 'gwflow=1.0.0' 'gwflow-task-map-dna=0.2.1.dev0=py_0'
-conda activate "$build_dir/env"
+conda install --override-channels -c MOMA-AUH -c gwforg -c conda-forge \
+    "gwflow=${gwflow_version}" "MOMA-AUH::gwflow-task-map-dna=${task_version}=${task_build}"
 ```
 
-The build copy includes working-tree source files. The image definition pins the base image by digest. Its explicit Linux lock pins package URLs and SHA-256 checksums. The image contains the lock at `/opt/mapping.lock`. The source package has an empty image manifest. For published builds, use the digest and SIF checksum from the release. [Release and staging guide](docs/releasing.md)
+The published build records the exact mapping image. On the first preview or run, gwflow pulls the image into its shared cache. Workers use the cached SIF. The default cache is `~/.cache/gwflow/images`. If that path is not shared, set `GWFLOW_IMAGE_CACHE` to a directory at the same path on the frontend and all workers. For a private image, configure Apptainer credentials on the frontend before the first pull. [Released build setup](docs/releasing.md#use-a-released-build)
 
-## Map a sample
+To use a development checkout, activate your workflow environment with gwflow already installed. Run this command from the root of the task repository. Pass an absolute SIF path as `image=` when you call `map_dna`. To build a SIF from the checkout, follow the [local build instructions](#build-and-test-locally).
 
-Copy the three files from `examples/hpc/` into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Enter the FASTQ paths, read groups, reference sidecars, and resource requests. Export `MAPPING_SIF` with the absolute path of the staged SIF. The caller owns sample discovery, the stable Task key, and the result directory. [HPC workflow](examples/hpc/workflow.py) · [Input template](examples/hpc/inputs.example.toml)
+```bash
+python -m pip install --no-deps .
+```
+
+## Use the task in a workflow
+
+In your workflow, call `map_dna` and register the result with your existing `gwf` workflow object. Register one task per sample. Your workflow supplies the sample name, a stable task key and a result directory.
 
 ```python
+from gwflow_task_map_dna import DnaMappingParameters, map_dna
+
+parameters = DnaMappingParameters(
+    minimum_read_length=20,
+    minimum_adapter_overlap=1,
+    soft_clip_supplementary_alignments=True,
+    optical_duplicate_distance=2500,
+    mark_supplementary_duplicates=True,
+)
+
 mapping = gwf.task(
-    map_dna(sample_name=sample_name, fastq_pairs=pairs, reference=reference,
-            parameters=DnaMappingParameters(**(profile | overrides)),
-            image=sif_path, resources=resources),
-    alias="map", key=sample_key, result_dir=f"mapping/{sample_key}",
+    map_dna(
+        sample_name=sample_name,
+        fastq_pairs=pairs,
+        reference=reference,
+        parameters=parameters,
+    ),
+    alias="map",
+    key=sample_key,
+    result_dir=f"mapping/{sample_key}",
 )
 cram = mapping.outputs["cram"]
 crai = mapping.outputs["crai"]
 ```
+
+Build `pairs` as a list of `FastqPair` objects and `reference` as a `ReferenceBundle`. Import these input types from `gwflow_task_map_dna`. Pass `resources` to `map_dna` to set [job requests](#size-and-preview-jobs). [Complete workflow example](examples/hpc/workflow.py)
 
 | Input | Supply |
 | --- | --- |
@@ -52,9 +60,24 @@ crai = mapping.outputs["crai"]
 | `Adapters(r1=None, r2=None)` | Supply each known 3′ adapter in read orientation. Either mate can omit its adapter. Use nonempty IUPAC DNA sequences. |
 | `ReferenceBundle(fasta, fai, bwa_indexes)` | Declare the uncompressed FASTA, its `.fai`, and the BWA-MEM2 `.0123`, `.amb`, `.ann`, `.bwt.2bit.64`, and `.pac` files. Use the FASTA filename plus the corresponding suffix for each sidecar. Workers stage the files under one basename. |
 
-The caller combines the profile with its overrides before constructing the immutable `DnaMappingParameters`. The example profile uses 20 bases for minimum read length and one base for minimum adapter overlap. It enables soft clipping for supplementary alignments. It sets the optical duplicate distance to 2,500 pixels and enables supplementary duplicate marking. [Mapping profile](examples/hpc/mapping-profile.toml)
+## `DnaMappingParameters`
 
-Set `bwa_batch_size` under `[mapping_overrides]` to change the number of input bases BWA-MEM2 processes per batch (`-K`). The default of 100 million bases matches the Centers for Common Disease Genomics (CCDG) alignment standard. A fixed batch size helps reproduce mappings across runs with different thread counts. [CCDG alignment standard](https://github.com/CCDG/Pipeline-Standardization/blob/master/PipelineStandard.md#alignment)
+Pass a `DnaMappingParameters` object as `parameters` to `map_dna`. Set the five required fields when you construct it. The object cannot change after construction.
+
+| Field | Type and allowed values | Example profile | Effect |
+| --- | --- | --- | --- |
+| `minimum_read_length` | Integer ≥ 1, required | `20` | Cutadapt discards the pair if either mate is shorter than this many bases after trimming. The length filter also applies without adapters. |
+| `minimum_adapter_overlap` | Integer ≥ 1, required | `1` | Minimum overlap in bases for Cutadapt to recognize an adapter. Applies when you supply an adapter for either mate. |
+| `soft_clip_supplementary_alignments` | Boolean, required | `true` | Enables soft clipping for supplementary alignments in BWA-MEM2 (`-Y`). Soft clipping keeps unaligned end bases in the record. |
+| `optical_duplicate_distance` | Integer ≥ 0, required | `2500` | Pixel distance for Samtools `markdup` to identify optical duplicates (`-d`). Use `0` to disable optical duplicate detection. |
+| `mark_supplementary_duplicates` | Boolean, required | `true` | Tells Samtools `markdup` to mark supplementary alignments of duplicate reads (`-S`). |
+| `bwa_batch_size` | Integer from 1 to 2,147,483,647, defaults to `100_000_000` | `100_000_000` | Number of input bases that BWA-MEM2 processes per batch (`-K`). A fixed value helps reproduce alignments across thread counts. |
+
+The example workflow reads its shared settings from `[mapping]` and applies `[mapping_overrides]` from `inputs.toml`. It combines the two tables as `DnaMappingParameters(**(profile | overrides))`, so an override takes precedence. [Example profile](examples/hpc/mapping-profile.toml) · [Input template](examples/hpc/inputs.example.toml)
+
+The default batch size matches the Centers for Common Disease Genomics (CCDG) alignment standard. [CCDG alignment standard](https://github.com/CCDG/Pipeline-Standardization/blob/master/PipelineStandard.md#alignment)
+
+## Task outputs
 
 Each read group streams through dnaio, Cutadapt, BWA-MEM2, Samtools fixmate and coordinate sort. Cutadapt discards the whole pair when either mate is too short, including runs with no adapters. A failed stage fails the target. Each library combines its read groups before duplicate marking. Independent groups and libraries can run concurrently. A single library supplies the final CRAM directly. A multi-library sample merges its marked CRAMs before indexing.
 
@@ -85,7 +108,37 @@ gwflow -b slurm run --dry-run --details
 
 For a separately authorized run, submit with `gwflow -b slurm run`. Follow its existing submissions with `gwflow -b slurm wait`. Inspect the results with `gwflow -b slurm status --details`.
 
-## Validate an installation
+## Build and test locally
+
+Use this section to build a development package and its SIF from the checkout. The development Conda package is `gwflow-task-map-dna=0.2.1.dev0=py_0`.
+
+Run the following commands in Bash from the repository root. Set `scratch_root` to an existing absolute directory on shared storage. Choose a directory visible to the workflow and all workers. Build the image on a node with Apptainer build support and access to Docker Hub and the Conda channels.
+
+```bash
+set -euo pipefail
+build_dir=$(mktemp -d "${scratch_root:?}/map-dna.XXXXXXXX")
+channels=(--override-channels -c MOMA-AUH -c gwforg -c conda-forge)
+conda env create -p "$build_dir/tools" -f environment.yml
+(cd images/mapping && apptainer build --fakeroot "$build_dir/mapping.sif" Apptainer.def)
+export MAPPING_SIF="$build_dir/mapping.sif"
+sha256sum "$MAPPING_SIF" | tee "$build_dir/mapping.sif.sha256"
+apptainer exec --cleanenv "$MAPPING_SIF" samtools --version
+
+mkdir "$build_dir/source"
+cp -R LICENSE README.md pyproject.toml src conda-recipe "$build_dir/source/"
+conda run -p "$build_dir/tools" conda-build --no-anaconda-upload "${channels[@]}" \
+    --output-folder "$build_dir/channel" "$build_dir/source/conda-recipe"
+conda create -y -p "$build_dir/env" --override-channels -c "file://$build_dir/channel" \
+    -c MOMA-AUH -c gwforg -c conda-forge \
+    'python=3.12' 'gwflow=1.1.0' 'gwflow-task-map-dna=0.2.1.dev0=py_0'
+conda activate "$build_dir/env"
+```
+
+The build copies working-tree sources. The image definition pins the base image by digest. The image includes the locked tool versions and SHA-256 checksums at `/opt/mapping.lock`. The development package has an empty image manifest.
+
+To try the sample workflow with your own inputs, copy the three files from `examples/hpc/` into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `MAPPING_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
+
+### Validate the local installation
 
 Activate the fresh package environment. Run the tests from the repository root. Use a compute allocation with two local workers, a combined 4 GiB worker budget, and extra memory for the frontend.
 

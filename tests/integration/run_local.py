@@ -2,6 +2,7 @@
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
 import platform
@@ -147,12 +148,18 @@ def main():
     if any(work.iterdir()):
         parser.error("--workdir must be empty")
     os.chdir(work)
-    os.environ["MAPPING_SIF"] = str(image)
+    os.environ["FIXTURE_SIF"] = str(image)
     shutil.copy(FIXTURE / "workflow.py", work)
     shutil.copy(ROOT / "examples/hpc/mapping-profile.toml", work)
     shutil.copy(FIXTURE / "fixtures/samples.json", work)
     generate(work / "data")
     evidence = build_evidence(work, image, ROOT / "images/mapping/conda-linux-64.lock")
+    if evidence["image_registry_ref"]:
+        os.environ.pop("MAPPING_SIF", None)
+        cache = work / "image-cache"
+        os.environ["GWFLOW_IMAGE_CACHE"] = str(cache)
+    else:
+        os.environ["MAPPING_SIF"] = str(image)
     for tool in (("samtools", "faidx"), ("bwa-mem2", "index")):
         subprocess.run(image_command(work, image, *tool, "data/reference.fa"), check=True)
     gwflow("config", "set", "backend", "local")
@@ -167,6 +174,11 @@ def main():
                     raise RuntimeError(f"Local worker startup failed. See {work / 'workers.log'}")
                 time.sleep(0.1)
             evidence.update(exercise(work, image))
+            if evidence["image_registry_ref"]:
+                cached, = cache.glob("*.sif")
+                with cached.open("rb") as stream:
+                    evidence["cached_sif_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+                assert evidence["cached_sif_sha256"] == evidence["sif_sha256"], cached
         finally:
             worker.terminate()
             worker.wait(timeout=30)
