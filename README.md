@@ -28,13 +28,7 @@ In your workflow, call `map_dna` and register the result with your existing `gwf
 ```python
 from gwflow_task_map_dna import DnaMappingParameters, map_dna
 
-parameters = DnaMappingParameters(
-    minimum_read_length=20,
-    minimum_adapter_overlap=1,
-    soft_clip_supplementary_alignments=True,
-    optical_duplicate_distance=2500,
-    mark_supplementary_duplicates=True,
-)
+parameters = DnaMappingParameters(bwa_batch_size=100_000_000)
 
 mapping = gwf.task(
     map_dna(
@@ -62,24 +56,24 @@ Build `pairs` as a list of `FastqPair` objects and `reference` as a `ReferenceBu
 
 ## `DnaMappingParameters`
 
-Pass a `DnaMappingParameters` object as `parameters` to `map_dna`. Set the five required fields when you construct it. The object cannot change after construction.
+Pass a `DnaMappingParameters` object as `parameters` to override specific settings. Every field defaults to `None`, which lets the version of the tool in the SIF choose its own setting. Omit `parameters` to use all tool defaults. The object cannot change after construction.
 
-| Field | Type and allowed values | Example profile | Effect |
-| --- | --- | --- | --- |
-| `minimum_read_length` | Integer ≥ 1, required | `20` | Cutadapt discards the pair if either mate is shorter than this many bases after trimming. The length filter also applies without adapters. |
-| `minimum_adapter_overlap` | Integer ≥ 1, required | `1` | Minimum overlap in bases for Cutadapt to recognize an adapter. Applies when you supply an adapter for either mate. |
-| `soft_clip_supplementary_alignments` | Boolean, required | `true` | Enables soft clipping for supplementary alignments in BWA-MEM2 (`-Y`). Soft clipping keeps unaligned end bases in the record. |
-| `optical_duplicate_distance` | Integer ≥ 0, required | `2500` | Pixel distance for Samtools `markdup` to identify optical duplicates (`-d`). Use `0` to disable optical duplicate detection. |
-| `mark_supplementary_duplicates` | Boolean, required | `true` | Tells Samtools `markdup` to mark supplementary alignments of duplicate reads (`-S`). |
-| `bwa_batch_size` | Integer from 1 to 2,147,483,647, defaults to `100_000_000` | `100_000_000` | Number of input bases that BWA-MEM2 processes per batch (`-K`). A fixed value helps reproduce alignments across thread counts. |
+| Field | Type and allowed values | Effect |
+| --- | --- | --- |
+| `minimum_read_length` | Integer ≥ 1 | Cutadapt discards the pair if either mate is shorter than this many bases after trimming. The length filter also applies without adapters. |
+| `minimum_adapter_overlap` | Integer ≥ 1 | Minimum overlap in bases for Cutadapt to recognize an adapter. Applies when you supply an adapter for either mate. |
+| `soft_clip_supplementary_alignments` | Boolean | Enables soft clipping for supplementary alignments in BWA-MEM2 (`-Y`). Soft clipping keeps unaligned end bases in the record. |
+| `optical_duplicate_distance` | Integer ≥ 0 | Pixel distance for Samtools `markdup` to identify optical duplicates (`-d`). Use `0` to disable optical duplicate detection. |
+| `mark_supplementary_duplicates` | Boolean | Tells Samtools `markdup` to mark supplementary alignments of duplicate reads (`-S`). |
+| `bwa_batch_size` | Integer from 1 to 2,147,483,647 | Number of input bases that BWA-MEM2 processes per batch (`-K`). |
 
 The example workflow reads its shared settings from `[mapping]` and applies `[mapping_overrides]` from `inputs.toml`. It combines the two tables as `DnaMappingParameters(**(profile | overrides))`, so an override takes precedence. [Example profile](examples/hpc/mapping-profile.toml) · [Input template](examples/hpc/inputs.example.toml)
 
-The default batch size matches the Centers for Common Disease Genomics (CCDG) alignment standard. [CCDG alignment standard](https://github.com/CCDG/Pipeline-Standardization/blob/master/PipelineStandard.md#alignment)
+Set a fixed `bwa_batch_size` to help reproduce alignments across runs with different thread counts. When the value is `None`, BWA-MEM2 picks the batch size based on its thread count. The example uses `100_000_000` bases, the value in the Centers for Common Disease Genomics (CCDG) alignment standard. [CCDG alignment standard](https://github.com/CCDG/Pipeline-Standardization/blob/master/PipelineStandard.md#alignment)
 
 ## Task outputs
 
-Each read group streams through dnaio, Cutadapt, BWA-MEM2, Samtools fixmate and coordinate sort. Cutadapt discards the whole pair when either mate is too short, including runs with no adapters. A failed stage fails the target. Each library combines its read groups before duplicate marking. Independent groups and libraries can run concurrently. A single library supplies the final CRAM directly. A multi-library sample merges its marked CRAMs before indexing.
+Each read group streams through dnaio, Cutadapt, BWA-MEM2, Samtools fixmate and coordinate sort. If you set a minimum read length, Cutadapt discards the pair when either mate is too short. A failed stage fails the target. Each library combines its read groups before duplicate marking. Independent groups and libraries can run concurrently. A single library supplies the final CRAM directly. A multi-library sample merges its marked CRAMs before indexing.
 
 | Task output | File in the sample result directory |
 | --- | --- |
@@ -147,4 +141,4 @@ python -m unittest discover -s tests/unit -v
 python tests/integration/run_local.py --image "$MAPPING_SIF" --workdir "$build_dir/fixture"
 ```
 
-The fixture creates synthetic data under its work directory. It exercises mapping, mate-validation failures, cleanup, indexed access, reuse, and separate attempts after caller changes. Keep approved production data on the cluster.
+The fixture creates synthetic data under its work directory. It checks mapping with tool defaults and with the example profile. It also checks mate-validation failures, cleanup, indexed access, reuse, and separate attempts after caller changes. Keep approved production data on the cluster.

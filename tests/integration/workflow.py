@@ -51,7 +51,8 @@ for key, sample in json.loads((here / "samples.json").read_text()).items():
         )
         for pair in sample["pairs"]
     ]
-    parameters = DnaMappingParameters(**(profile | sample.get("overrides", {})))
+    defaults = profile if sample.get("use_profile", True) else {}
+    parameters = DnaMappingParameters(**(defaults | sample.get("overrides", {})))
     mapping = gwf.task(
         map_dna(sample_name=sample["sample_name"], fastq_pairs=pairs,
                 reference=reference, parameters=parameters, image=os.environ.get("MAPPING_SIF"),

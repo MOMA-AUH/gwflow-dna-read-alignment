@@ -97,3 +97,11 @@ def check_baseline(work, image):
          ("4:1", "b1", 80, 80, False), ("4:2", "b1", 93, 80, False)],
         {"libA": 2, "libB": 0}, {"a1", "b1"},
     )
+    root = work / "results/mapping/tool_defaults"
+    report = (root / "reports/s1.cutadapt.txt").read_text()
+    assert re.search(r"Pairs written \(passing filters\):\s+3\b", report), report
+    metrics = json.loads((root / "reports/libS.markdup.json").read_text())
+    assert metrics["READ"] == metrics["WRITTEN"] == 6, metrics
+    cmd = image_command(work, image, "samtools", "view", "-c", "-T", "data/reference.fa",
+                        "results/mapping/tool_defaults/alignment.cram")
+    assert int(subprocess.check_output(cmd, text=True)) == 6

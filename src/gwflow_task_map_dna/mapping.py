@@ -48,17 +48,17 @@ def _map_pair(
         "1",
         "--interleaved",
         "--pair-filter=any",
-        "--minimum-length",
-        str(parameters.minimum_read_length),
     ]
+    if parameters.minimum_read_length is not None:
+        cutadapt.extend(["--minimum-length", str(parameters.minimum_read_length)])
     adapter_args = []
     if pair.adapters:
         for flag, sequence in (("-a", pair.adapters.r1), ("-A", pair.adapters.r2)):
             if sequence is not None:
                 adapter_args.extend([flag, sequence])
-    if adapter_args:
-        cutadapt.extend(["--overlap", str(parameters.minimum_adapter_overlap), *adapter_args])
-    cutadapt.extend(["-o", "-", "-"])
+    if adapter_args and parameters.minimum_adapter_overlap is not None:
+        cutadapt.extend(["--overlap", str(parameters.minimum_adapter_overlap)])
+    cutadapt.extend([*adapter_args, "-o", "-", "-"])
     trim = shlex.join(cutadapt)
     bwa = [
         "bwa-mem2",
@@ -66,9 +66,9 @@ def _map_pair(
         "-t",
         str(bwa_threads),
         "-p",
-        "-K",
-        str(parameters.bwa_batch_size),
     ]
+    if parameters.bwa_batch_size is not None:
+        bwa.extend(["-K", str(parameters.bwa_batch_size)])
     if parameters.soft_clip_supplementary_alignments:
         bwa.append("-Y")
     bwa.extend(["-R", read_group, _REFERENCE, "-"])
@@ -125,9 +125,9 @@ def _mark_library(task, number, library, crams, fasta_files, parameters, image, 
         str(mark_threads),
         "--reference",
         _REFERENCE,
-        "-d",
-        str(parameters.optical_duplicate_distance),
     ]
+    if parameters.optical_duplicate_distance is not None:
+        markdup.extend(["-d", str(parameters.optical_duplicate_distance)])
     if parameters.mark_supplementary_duplicates:
         markdup.append("-S")
     target << (
@@ -149,7 +149,7 @@ def map_dna(
     sample_name: str,
     fastq_pairs: Sequence[FastqPair],
     reference: ReferenceBundle,
-    parameters: DnaMappingParameters,
+    parameters: DnaMappingParameters = DnaMappingParameters(),
     image: str | os.PathLike | None = None,
     resources: Mapping[str, Mapping] | None = None,
 ) -> Task:

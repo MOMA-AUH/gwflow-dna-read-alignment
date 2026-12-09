@@ -114,7 +114,7 @@ def exercise(work, image):
     gwflow("run", "map__*", "--dry-run", "--details")
     run_and_wait("map__*")
     initial = attempts("map__*")
-    assert set(initial) == {"map__single", "map__multi"}, initial
+    assert set(initial) == {"map__single", "map__multi", "map__tool_defaults"}, initial
     assert any((work / "work").rglob("*.cram")), "Missing internal CRAM before cleanup"
     gwflow("clean", "map__*", "--delete")
     assert not any((work / "work").rglob("*.cram")), "Internal CRAM survived cleanup"
@@ -151,7 +151,9 @@ def main():
     os.environ["FIXTURE_SIF"] = str(image)
     shutil.copy(FIXTURE / "workflow.py", work)
     shutil.copy(ROOT / "examples/hpc/mapping-profile.toml", work)
-    shutil.copy(FIXTURE / "fixtures/samples.json", work)
+    samples = json.loads((FIXTURE / "fixtures/samples.json").read_text())
+    samples["tool_defaults"] = {**samples["single"], "use_profile": False}
+    write_samples(samples)
     generate(work / "data")
     evidence = build_evidence(work, image, ROOT / "images/mapping/conda-linux-64.lock")
     if evidence["image_registry_ref"]:

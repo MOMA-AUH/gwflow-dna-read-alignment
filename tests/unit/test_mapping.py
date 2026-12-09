@@ -24,6 +24,7 @@ PARAMETERS = DnaMappingParameters(
     soft_clip_supplementary_alignments=True,
     optical_duplicate_distance=2500,
     mark_supplementary_duplicates=True,
+    bwa_batch_size=100_000_000,
 )
 PAIR = FastqPair("r1.fq.gz", "r2.fq.gz", ReadGroup("lane1", "lib1", "ILLUMINA", "unit1"))
 IMAGE = "/local/mapping.sif"
@@ -87,9 +88,7 @@ class InputTests(unittest.TestCase):
                     Adapters(**{mate: value})
         self.assertEqual(Adapters(r2="acgtryN").r2, "acgtryN")
 
-    def test_parameters_are_required_typed_and_immutable(self):
-        with self.assertRaises(TypeError):
-            map_dna(sample_name="sample", reference=REFERENCE, fastq_pairs=[PAIR], image=IMAGE)
+    def test_parameter_overrides_are_typed_and_immutable(self):
         with self.assertRaises(FrozenInstanceError):
             PARAMETERS.minimum_read_length = 1
         invalid = {
@@ -97,8 +96,8 @@ class InputTests(unittest.TestCase):
             "minimum_adapter_overlap": (0, -1, 1.5),
             "optical_duplicate_distance": (-1, False, "2500"),
             "bwa_batch_size": (0, -1, True, "100000000", 2_147_483_648),
-            "mark_supplementary_duplicates": (1, "true", None),
-            "soft_clip_supplementary_alignments": (0, "false", None),
+            "mark_supplementary_duplicates": (1, "true"),
+            "soft_clip_supplementary_alignments": (0, "false"),
         }
         for field, values in invalid.items():
             for value in values:
@@ -206,7 +205,9 @@ class MappingTests(unittest.TestCase):
             }
 
         original = commands(PARAMETERS)
-        self.assertIn(" -K 100000000 ", original["map_pair_0"])
+        for flag in ("--minimum-length 20", "--overlap 1", "-K 100000000", "-Y"):
+            self.assertIn(f" {flag} ", original["map_pair_0"])
+        self.assertIn(" -d 2500 -S ", original["mark_library_duplicates_0"])
         self.assertIn(
             " -K 50000000 ", commands(replace(PARAMETERS, bwa_batch_size=50_000_000))["map_pair_0"]
         )
@@ -219,6 +220,22 @@ class MappingTests(unittest.TestCase):
         ).items():
             with self.subTest(field=field):
                 self.assertNotEqual(commands(replace(PARAMETERS, **{field: value})), original)
+
+    def test_unset_parameters_leave_flags_to_the_tools(self):
+        pair = replace(PAIR, adapters=Adapters(r2="TTGA"))
+        task = map_dna(sample_name="Sample A", reference=REFERENCE, fastq_pairs=[pair], image=IMAGE)
+        self.assertEqual(
+            {name: target.spec for name, target in task.targets.items()},
+            {name: target.spec for name, target in
+             build_task(fastq_pairs=[pair], parameters=DnaMappingParameters()).targets.items()},
+        )
+        mapping = task.targets["map_pair_0"].spec
+        for flag in ("--minimum-length", "--overlap", "-K", "-Y"):
+            self.assertNotIn(f" {flag} ", mapping)
+        self.assertIn(" -A TTGA ", mapping)
+        markdup = task.targets["mark_library_duplicates_0"].spec
+        for flag in ("-d", "-S"):
+            self.assertNotIn(f" {flag} ", markdup)
 
 
 class ResourceTests(unittest.TestCase):
