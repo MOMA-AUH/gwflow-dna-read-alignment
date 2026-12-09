@@ -15,7 +15,7 @@ The hosted Ubuntu jobs install native x86-64 Apptainer. They need access to GitH
 ## Qualify the source
 
 1. Set the intended version in `pyproject.toml`. Check the Conda build number and string in `conda-recipe/meta.yaml`.
-2. Leave `src/gwflow_task_map_dna/image-manifest.json` equal to `{}`.
+2. Leave `src/gwflow_dna_read_alignment/image-manifest.json` equal to `{}`.
 3. Merge the reviewed change through the protected default branch.
 4. Wait for the default-branch push run of `ci.yml` to complete successfully.
 5. When authorized to publish, tag that commit with `v` followed by the exact package version.

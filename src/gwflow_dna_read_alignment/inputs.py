@@ -32,7 +32,7 @@ def _sam_value(value: str, field: str) -> None:
 
 @dataclass(frozen=True)
 class ReadGroup:
-    """SAM header values for this pair. map_dna supplies SM from sample_name."""
+    """SAM header values for this pair. align_reads supplies SM from sample_name."""
 
     ID: str
     LB: str

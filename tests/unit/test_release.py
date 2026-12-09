@@ -42,8 +42,8 @@ assert args[0] == "build" and "--no-anaconda-upload" in args
 assert "pkg_format: 2" in Path(os.environ["CONDARC"]).read_text()
 directory = Path(args[args.index("--output-folder") + 1], "noarch")
 source = Path(args[-1]).parent
-assert list(source.glob("src/gwflow_task_map_dna/*.py"))
-manifest = source / "src/gwflow_task_map_dna/image-manifest.json"
+assert list(source.glob("src/gwflow_dna_read_alignment/*.py"))
+manifest = source / "src/gwflow_dna_read_alignment/image-manifest.json"
 assert json.loads(manifest.read_text()) == {"mapping": {
     "registry_ref": os.environ["IMAGE_REF"], "sif_sha256": os.environ["SIF_SHA"]}}
 directory.mkdir(parents=True)
@@ -53,7 +53,7 @@ directory.mkdir(parents=True)
         env = dict(os.environ, PATH=f"{self.work}:{os.environ['PATH']}")
         subprocess.run(["bash", ROOT / "scripts/build-package.sh", self.work / "out"], check=True, env=env)
         self.assertEqual((self.work / "out/test.conda").read_bytes(), b"synthetic build")
-        self.assertEqual(json.loads((ROOT / "src/gwflow_task_map_dna/image-manifest.json").read_text()), {})
+        self.assertEqual(json.loads((ROOT / "src/gwflow_dna_read_alignment/image-manifest.json").read_text()), {})
 
     def test_fingerprint_covers_image_files_tools_and_arguments(self):
         context = self.work / "context"

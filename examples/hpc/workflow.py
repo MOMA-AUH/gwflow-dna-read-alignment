@@ -5,13 +5,13 @@ import tomllib
 from pathlib import Path
 
 from gwflow import Workflow
-from gwflow_task_map_dna import (
+from gwflow_dna_read_alignment import (
     Adapters,
     DnaMappingParameters,
     FastqPair,
     ReadGroup,
     ReferenceBundle,
-    map_dna,
+    align_reads,
 )
 
 
@@ -36,7 +36,7 @@ gwf = Workflow(
     completion_defaults=config["completion"],
 )
 gwf.task(
-    map_dna(
+    align_reads(
         sample_name=sample["name"],
         fastq_pairs=pairs,
         reference=reference,

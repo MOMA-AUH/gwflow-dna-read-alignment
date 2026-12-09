@@ -1,5 +1,5 @@
 from .inputs import Adapters, FastqPair, ReadGroup, ReferenceBundle
-from .mapping import map_dna
+from .mapping import align_reads
 from .parameters import DnaMappingParameters
 
 __all__ = [
@@ -8,5 +8,5 @@ __all__ = [
     "FastqPair",
     "ReadGroup",
     "ReferenceBundle",
-    "map_dna",
+    "align_reads",
 ]

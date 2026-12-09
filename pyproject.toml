@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gwflow-task-map-dna"
+name = "gwflow-dna-read-alignment"
 version = "0.2.1.dev0"
-description = "Paired-end DNA mapping and library-level duplicate marking for gwflow"
+description = "Paired-end DNA read trimming, alignment, and library-level duplicate marking for gwflow"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -16,7 +16,7 @@ dependencies = ["gwflow>=1.1.0,<2"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-gwflow_task_map_dna = ["image-manifest.json"]
+gwflow_dna_read_alignment = ["image-manifest.json"]
 
 [project.urls]
-Repository = "https://github.com/MOMA-AUH/gwflow-task-map-dna"
+Repository = "https://github.com/MOMA-AUH/gwflow-dna-read-alignment"

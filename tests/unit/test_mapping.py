@@ -6,13 +6,13 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from gwflow import Workflow
-from gwflow_task_map_dna import (
+from gwflow_dna_read_alignment import (
     Adapters,
     DnaMappingParameters,
     FastqPair,
     ReadGroup,
     ReferenceBundle,
-    map_dna,
+    align_reads,
 )
 
 
@@ -38,7 +38,7 @@ def build_task(**changes):
         parameters=PARAMETERS,
         image=IMAGE,
     )
-    return map_dna(**(kwargs | changes))
+    return align_reads(**(kwargs | changes))
 
 
 class InputTests(unittest.TestCase):
@@ -121,7 +121,7 @@ class MappingTests(unittest.TestCase):
             manifest = package / "image-manifest.json"
             manifest.write_text("{}")
             (package / "_interleave.py").write_text("")
-            with patch("gwflow_task_map_dna.mapping.files", return_value=package):
+            with patch("gwflow_dna_read_alignment.mapping.files", return_value=package):
                 with self.assertRaisesRegex(ValueError, "no published mapping image"):
                     build_task(image=None)
                 manifest.write_text(json.dumps({"mapping": {"registry_ref": reference}}))
@@ -223,7 +223,7 @@ class MappingTests(unittest.TestCase):
 
     def test_unset_parameters_leave_flags_to_the_tools(self):
         pair = replace(PAIR, adapters=Adapters(r2="TTGA"))
-        task = map_dna(sample_name="Sample A", reference=REFERENCE, fastq_pairs=[pair], image=IMAGE)
+        task = align_reads(sample_name="Sample A", reference=REFERENCE, fastq_pairs=[pair], image=IMAGE)
         self.assertEqual(
             {name: target.spec for name, target in task.targets.items()},
             {name: target.spec for name, target in

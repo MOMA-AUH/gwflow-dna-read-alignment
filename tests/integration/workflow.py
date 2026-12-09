@@ -6,13 +6,13 @@ import tomllib
 from pathlib import Path
 
 from gwflow import Task, Workflow, task_template
-from gwflow_task_map_dna import (
+from gwflow_dna_read_alignment import (
     Adapters,
     DnaMappingParameters,
     FastqPair,
     ReadGroup,
     ReferenceBundle,
-    map_dna,
+    align_reads,
 )
 
 
@@ -54,7 +54,7 @@ for key, sample in json.loads((here / "samples.json").read_text()).items():
     defaults = profile if sample.get("use_profile", True) else {}
     parameters = DnaMappingParameters(**(defaults | sample.get("overrides", {})))
     mapping = gwf.task(
-        map_dna(sample_name=sample["sample_name"], fastq_pairs=pairs,
+        align_reads(sample_name=sample["sample_name"], fastq_pairs=pairs,
                 reference=reference, parameters=parameters, image=os.environ.get("MAPPING_SIF"),
                 resources={"default": limits}),
         alias="map", key=key, result_dir=f"mapping/{key}",

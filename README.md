@@ -1,6 +1,6 @@
-# gwflow-task-map-dna
+# gwflow-dna-read-alignment
 
-Map paired-end, non-UMI DNA FASTQs to a prepared reference. Register one gwflow Task per sample. Each Task aligns its read groups with BWA-MEM2, marks duplicates within each library with Samtools, and retains an indexed, coordinate-sorted CRAM 3.0.
+Trim and align paired-end, non-UMI DNA reads and mark duplicates. Register one gwflow Task per sample. Each Task uses Cutadapt to trim adapters when supplied, aligns its read groups to a prepared reference with BWA-MEM2, and marks duplicates within each library with Samtools. It retains an indexed, coordinate-sorted CRAM 3.0.
 
 ## Install for a workflow
 
@@ -10,12 +10,12 @@ For a published build, take `task_version`, `task_build` and `gwflow_version` fr
 
 ```bash
 conda install --override-channels -c MOMA-AUH -c gwforg -c conda-forge \
-    "gwflow=${gwflow_version}" "MOMA-AUH::gwflow-task-map-dna=${task_version}=${task_build}"
+    "gwflow=${gwflow_version}" "MOMA-AUH::gwflow-dna-read-alignment=${task_version}=${task_build}"
 ```
 
 The published build records the exact mapping image. On the first preview or run, gwflow pulls the image into its shared cache. Workers use the cached SIF. The default cache is `~/.cache/gwflow/images`. If that path is not shared, set `GWFLOW_IMAGE_CACHE` to a directory at the same path on the frontend and all workers. For a private image, configure Apptainer credentials on the frontend before the first pull. [Released build setup](docs/releasing.md#use-a-released-build)
 
-To use a development checkout, activate your workflow environment with gwflow already installed. Run this command from the root of the task repository. Pass an absolute SIF path as `image=` when you call `map_dna`. To build a SIF from the checkout, follow the [local build instructions](#build-and-test-locally).
+To use a development checkout, activate your workflow environment with gwflow already installed. Run this command from the root of the task repository. Pass an absolute SIF path as `image=` when you call `align_reads`. To build a SIF from the checkout, follow the [local build instructions](#build-and-test-locally).
 
 ```bash
 python -m pip install --no-deps .
@@ -23,15 +23,15 @@ python -m pip install --no-deps .
 
 ## Use the task in a workflow
 
-In your workflow, call `map_dna` and register the result with your existing `gwf` workflow object. Register one task per sample. Your workflow supplies the sample name, a stable task key and a result directory.
+In your workflow, call `align_reads` and register the result with your existing `gwf` workflow object. Register one task per sample. Your workflow supplies the sample name, a stable task key and a result directory.
 
 ```python
-from gwflow_task_map_dna import DnaMappingParameters, map_dna
+from gwflow_dna_read_alignment import DnaMappingParameters, align_reads
 
 parameters = DnaMappingParameters(bwa_batch_size=100_000_000)
 
 mapping = gwf.task(
-    map_dna(
+    align_reads(
         sample_name=sample_name,
         fastq_pairs=pairs,
         reference=reference,
@@ -45,7 +45,7 @@ cram = mapping.outputs["cram"]
 crai = mapping.outputs["crai"]
 ```
 
-Build `pairs` as a list of `FastqPair` objects and `reference` as a `ReferenceBundle`. Import these input types from `gwflow_task_map_dna`. Pass `resources` to `map_dna` to set [job requests](#size-and-preview-jobs). [Complete workflow example](examples/hpc/workflow.py)
+Build `pairs` as a list of `FastqPair` objects and `reference` as a `ReferenceBundle`. Import these input types from `gwflow_dna_read_alignment`. Pass `resources` to `align_reads` to set [job requests](#size-and-preview-jobs). [Complete workflow example](examples/hpc/workflow.py)
 
 | Input | Supply |
 | --- | --- |
@@ -104,7 +104,7 @@ For a separately authorized run, submit with `gwflow -b slurm run`. Follow its e
 
 ## Build and test locally
 
-Use this section to build a development package and its SIF from the checkout. The development Conda package is `gwflow-task-map-dna=0.2.1.dev0=py_0`.
+Use this section to build a development package and its SIF from the checkout. The development Conda package is `gwflow-dna-read-alignment=0.2.1.dev0=py_0`.
 
 Run the following commands in Bash from the repository root. Set `scratch_root` to an existing absolute directory on shared storage. Choose a directory visible to the workflow and all workers. Build the image on a node with Apptainer build support and access to Docker Hub and the Conda channels.
 
@@ -124,7 +124,7 @@ conda run -p "$build_dir/tools" conda-build --no-anaconda-upload "${channels[@]}
     --output-folder "$build_dir/channel" "$build_dir/source/conda-recipe"
 conda create -y -p "$build_dir/env" --override-channels -c "file://$build_dir/channel" \
     -c MOMA-AUH -c gwforg -c conda-forge \
-    'python=3.12' 'gwflow=1.1.0' 'gwflow-task-map-dna=0.2.1.dev0=py_0'
+    'python=3.12' 'gwflow=1.1.0' 'gwflow-dna-read-alignment=0.2.1.dev0=py_0'
 conda activate "$build_dir/env"
 ```
 

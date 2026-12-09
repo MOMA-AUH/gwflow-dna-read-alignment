@@ -144,7 +144,7 @@ def _mark_library(task, number, library, crams, fasta_files, parameters, image, 
 
 
 @task_template
-def map_dna(
+def align_reads(
     *,
     sample_name: str,
     fastq_pairs: Sequence[FastqPair],
@@ -153,7 +153,11 @@ def map_dna(
     image: str | os.PathLike | None = None,
     resources: Mapping[str, Mapping] | None = None,
 ) -> Task:
-    """Map the sample using the released image or an explicit local SIF."""
+    """Build a task that aligns paired-end DNA reads and produces an indexed CRAM.
+
+    The task trims adapters if supplied and marks duplicates within each library.
+    It uses the released image unless the caller supplies a local SIF.
+    """
     pairs = validate_sample(sample_name, fastq_pairs)
     if not isinstance(reference, ReferenceBundle):
         raise TypeError("reference must be a ReferenceBundle")

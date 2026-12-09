@@ -10,9 +10,9 @@ cd "$repo"
 mkdir -p "$source_tree/src" "$out"
 cp pyproject.toml README.md LICENSE "$source_tree/"
 cp -R conda-recipe "$source_tree/"
-cp -R src/gwflow_task_map_dna "$source_tree/src/"
+cp -R src/gwflow_dna_read_alignment "$source_tree/src/"
 find "$source_tree" -type d -name __pycache__ -prune -exec rm -rf {} +
-manifest="$source_tree/src/gwflow_task_map_dna/image-manifest.json"
+manifest="$source_tree/src/gwflow_dna_read_alignment/image-manifest.json"
 python - "$manifest" <<'PY'
 import json
 import os
