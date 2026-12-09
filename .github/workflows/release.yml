@@ -16,7 +16,7 @@ jobs:
     outputs:
       source-ci: ${{ steps.guard.outputs.ci }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -35,7 +35,7 @@ jobs:
       actions: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
@@ -74,7 +74,7 @@ jobs:
       sif_sha: ${{ steps.registry.outputs.sif_sha }}
       fingerprint: ${{ steps.registry.outputs.fingerprint }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
@@ -98,7 +98,7 @@ jobs:
       SIF_SHA: ${{ needs.upload-image.outputs.sif_sha }}
       FINGERPRINT: ${{ needs.upload-image.outputs.fingerprint }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: saved
@@ -141,7 +141,7 @@ jobs:
       packages: read
     env: *image-identity
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
@@ -181,7 +181,7 @@ jobs:
     environment: anaconda-release
     env: *image-identity
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: conda-incubator/setup-miniconda@v4
@@ -214,7 +214,7 @@ jobs:
       packages: read
     env: *image-identity
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/native-tools
@@ -256,7 +256,7 @@ jobs:
       actions: read
     env: *image-identity
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
