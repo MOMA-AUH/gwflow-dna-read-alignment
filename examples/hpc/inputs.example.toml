@@ -28,12 +28,6 @@ walltime = "04:00:00"
 cores = 8
 memory = "48g"
 
-# Optional overrides for the first FASTQ pair and first library.
-# [resources.map_pair_0]
-# cores = 12
-# [resources.mark_library_duplicates_0]
-# walltime = "08:00:00"
-
 [resources.mark_library_duplicates]
 cores = 4
 memory = "32g"

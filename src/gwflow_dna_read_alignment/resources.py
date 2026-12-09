@@ -23,15 +23,14 @@ def memory_mib(value):
     return int(size)
 
 
-def target_options(overrides, stage, name):
+def stage_options(overrides, stage):
     options = {
         **DEFAULTS,
         **overrides.get("default", {}),
         **overrides.get(stage, {}),
-        **overrides.get(name, {}),
     }
     if type(options["cores"]) is not int or options["cores"] < 1:
-        raise ValueError(f"cores for {name} must be a positive integer")
+        raise ValueError(f"cores for {stage} must be a positive integer")
     size = memory_mib(options["memory"])
     if stage == "map_pair" and size < 8:
         raise ValueError("map_pair needs at least 8 MiB for a 1 MiB Samtools sort buffer")
@@ -40,7 +39,7 @@ def target_options(overrides, stage, name):
     return options
 
 
-def validate_selectors(overrides, targets):
+def validate_stages(overrides):
     for name in overrides:
-        if name != "default" and name not in STAGES and name not in targets:
-            raise ValueError(f"Unknown resource selector: {name!r}")
+        if name != "default" and name not in STAGES:
+            raise ValueError(f"Unknown resource stage: {name!r}")

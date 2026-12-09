@@ -14,7 +14,7 @@ from gwflow import Task, task_template
 
 from .inputs import BWA_MEM2_SUFFIXES, FastqPair, ReferenceBundle, validate_sample
 from .parameters import DnaMappingParameters
-from .resources import memory_mib, target_options, validate_selectors
+from .resources import memory_mib, stage_options, validate_stages
 
 
 _REFERENCE = "ref/genome.fa"
@@ -30,10 +30,9 @@ def _report_path(label: str, suffix: str) -> str:
 
 
 def _map_pair(
-    task, number, pair, sample_name, reference_files, parameters, image, interleaver, resources
+    task, number, pair, sample_name, reference_files, parameters, image, interleaver, options
 ):
     name = f"map_pair_{number}"
-    options = target_options(resources, "map_pair", name)
     # Interleaving, Cutadapt, fixmate and sort each use one thread. With fewer
     # than five cores the processes share CPUs and BWA receives a single thread.
     bwa_threads = max(1, options["cores"] - 4)
@@ -101,9 +100,8 @@ def _map_pair(
     return target.output("sorted.cram")
 
 
-def _mark_library(task, number, library, crams, fasta_files, parameters, image, resources):
+def _mark_library(task, number, library, crams, fasta_files, parameters, image, options):
     name = f"mark_library_duplicates_{number}"
-    options = target_options(resources, "mark_library_duplicates", name)
     # Both merge and markdup have a main thread. Share spare codec threads.
     extra = max(0, options["cores"] - 2)
     merge_threads = extra // 2
@@ -177,7 +175,8 @@ def align_reads(
     if not isinstance(resources, Mapping) or not all(
         isinstance(v, Mapping) for v in resources.values()
     ):
-        raise TypeError("resources must map selector names to gwflow option mappings")
+        raise TypeError("resources must map 'default' or stage names to gwflow option mappings")
+    validate_stages(resources)
 
     fasta_files = {_REFERENCE: reference.fasta, _REFERENCE + ".fai": reference.fai}
     reference_files = fasta_files | {
@@ -188,6 +187,7 @@ def align_reads(
     task = Task(inputs=[*reference_files.values(), *reads])
     interleaver = files(__package__).joinpath("_interleave.py").read_text(encoding="utf-8")
     by_library = defaultdict(list)
+    map_options = stage_options(resources, "map_pair")
     for number, pair in enumerate(pairs):
         sorted_cram = _map_pair(
             task,
@@ -198,12 +198,13 @@ def align_reads(
             parameters,
             image,
             interleaver,
-            resources,
+            map_options,
         )
         by_library[pair.read_group.LB].append(sorted_cram)
 
+    mark_options = stage_options(resources, "mark_library_duplicates")
     marked = [
-        _mark_library(task, number, lib, crams, fasta_files, parameters, image, resources)
+        _mark_library(task, number, lib, crams, fasta_files, parameters, image, mark_options)
         for number, (lib, crams) in enumerate(by_library.items())
     ]
     if len(marked) == 1:
@@ -211,7 +212,7 @@ def align_reads(
     else:
         libraries = {f"libraries/{i}.cram": cram for i, cram in enumerate(marked)}
         staged = {**fasta_files, **libraries}
-        options = target_options(resources, "merge_libraries", "merge_libraries")
+        options = stage_options(resources, "merge_libraries")
         merge = task.target(
             "merge_libraries",
             inputs=list(staged.values()),
@@ -226,7 +227,7 @@ def align_reads(
         )
         final = merge.output("merged.cram")
 
-    options = target_options(resources, "index_cram", "index_cram")
+    options = stage_options(resources, "index_cram")
     index = task.target(
         "index_cram",
         inputs=[final],
@@ -238,5 +239,4 @@ def align_reads(
     index << f"samtools index -@ {options['cores'] - 1} alignment.cram alignment.cram.crai"
     task.retain("cram", source=final, path="alignment.cram")
     task.retain("crai", source=index.output("alignment.cram.crai"), path="alignment.cram.crai")
-    validate_selectors(resources, task.targets)
     return task

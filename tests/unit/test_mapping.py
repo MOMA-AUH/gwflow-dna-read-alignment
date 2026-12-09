@@ -239,40 +239,34 @@ class MappingTests(unittest.TestCase):
 
 
 class ResourceTests(unittest.TestCase):
-    def test_default_stage_and_exact_options_control_scheduler_and_commands(self):
+    def test_default_and_stage_options_control_all_jobs_in_each_stage(self):
         pair = FastqPair("r3", "r4", ReadGroup("lane2", "lib2", "ILLUMINA", "unit2"))
         tasks = build_task(
             fastq_pairs=[PAIR, pair],
             resources={
                 "default": {"cores": 4, "memory": "1.5 GiB", "walltime": "03:00:00"},
                 "map_pair": {"cores": 10},
-                "map_pair_0": {"memory": "8g", "cores": 12},
-                "mark_library_duplicates": {"cores": 5},
-                "mark_library_duplicates_0": {"cores": 6},
+                "mark_library_duplicates": {"cores": 5, "memory": "8g", "walltime": "05:00:00"},
                 "index_cram": {"cores": 2},
             },
         ).targets
-        for name, cores, mib, bwa_threads in (
-            ("map_pair_0", 12, 8192, 8),
-            ("map_pair_1", 10, 1536, 6),
-        ):
+        for name in ("map_pair_0", "map_pair_1"):
             with self.subTest(target=name):
                 target = tasks[name]
                 self.assertEqual(
-                    target.options, {"cores": cores, "memory": f"{mib}m", "walltime": "03:00:00"}
+                    target.options, {"cores": 10, "memory": "1536m", "walltime": "03:00:00"}
                 )
-                self.assertIn(f"bwa-mem2 mem -t {bwa_threads} ", target.spec)
+                self.assertIn("bwa-mem2 mem -t 6 ", target.spec)
                 self.assertIn("samtools fixmate -@ 0 -m -u", target.spec)
-                self.assertIn(f"samtools sort -@ 0 -m {mib // 8}M ", target.spec)
-        for name, merge_threads, mark_threads in (
-            ("mark_library_duplicates_0", 2, 2),
-            ("mark_library_duplicates_1", 1, 2),
-        ):
+                self.assertIn("samtools sort -@ 0 -m 192M ", target.spec)
+        for name in ("mark_library_duplicates_0", "mark_library_duplicates_1"):
             with self.subTest(target=name):
                 target = tasks[name]
-                self.assertEqual(target.options["cores"], 2 + merge_threads + mark_threads)
-                self.assertIn(f"samtools merge -@ {merge_threads} ", target.spec)
-                self.assertIn(f"samtools markdup -@ {mark_threads} ", target.spec)
+                self.assertEqual(
+                    target.options, {"cores": 5, "memory": "8192m", "walltime": "05:00:00"}
+                )
+                self.assertIn("samtools merge -@ 1 ", target.spec)
+                self.assertIn("samtools markdup -@ 2 ", target.spec)
         self.assertIn("samtools merge -@ 3 ", tasks["merge_libraries"].spec)
         self.assertIn("samtools index -@ 1 ", tasks["index_cram"].spec)
 
@@ -291,9 +285,8 @@ class ResourceTests(unittest.TestCase):
         self.assertIn("samtools markdup -@ 0 ", mark)
         self.assertIn("samtools index -@ 0 ", original["index_cram"].spec)
 
-    def test_invalid_budget_or_selector(self):
+    def test_invalid_budget_or_stage(self):
         for overrides in (
-            {"map_pair_999": {}},
             {"map_pairs": {}},
             {"default": {"cores": True}},
             {"map_pair": {"cores": 0}},

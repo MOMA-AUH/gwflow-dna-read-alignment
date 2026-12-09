@@ -86,7 +86,7 @@ Use the output names to pass results downstream. The integration workflow stages
 
 ## Size and preview jobs
 
-Apply resource overrides in order from `default` to stage to exact target. Exact targets include `map_pair_0` and `mark_library_duplicates_0`. Numbering starts at zero in caller order. Library order follows each library's first read group. Set preparation and completion requests in their own tables.
+Use `resources.default` to set requests across stages. Each stage can override those requests for all of its jobs. For example, `resources.mark_library_duplicates` applies to every library's duplicate-marking job. Set preparation and completion requests in their own tables.
 
 | Stage | Allocation inside one job |
 | --- | --- |
