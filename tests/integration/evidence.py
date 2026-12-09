@@ -33,7 +33,13 @@ def build_evidence(work, image, lock):
                                    ("cutadapt", "--version", "5.1")):
         tools[tool] = run_image(tool, option).decode().strip()
         # The BWA executable's version banner can differ from its package version.
-        record = json.loads(run_image("bash", "-c", 'cat /opt/conda/conda-meta/"$1"-[0-9]*.json', "bash", tool))
+        record = json.loads(run_image("python", "-Ic", """
+import sys
+from pathlib import Path
+
+path, = Path(sys.prefix, "conda-meta").glob(f"{sys.argv[1]}-[0-9]*.json")
+print(path.read_text())
+""", tool))
         assert record["name"] == tool and record["version"] == expected, record
         image_packages[tool] = {"version": record["version"], "build": record["build"]}
 
