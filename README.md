@@ -45,14 +45,16 @@ cram = mapping.outputs["cram"]
 crai = mapping.outputs["crai"]
 ```
 
-Build `pairs` as a list of `FastqPair` objects and `reference` as a `ReferenceBundle`. Import these input types from `gwflow_dna_read_alignment`. Pass `resources` to `align_reads` to set [job requests](#size-and-preview-jobs). [Complete workflow example](examples/hpc/workflow.py)
+Use the input types below to define the FASTQ pairs, their read groups and adapters, and the reference files for `align_reads`.
 
 | Input | Supply |
 | --- | --- |
 | `ReadGroup(ID, LB, PL, PU)` | Supply a unique ID per read group. Supply the library, platform and platform unit. The SAM header uses `sample_name` for `SM`. |
 | `FastqPair(r1, r2, read_group, adapters=None)` | Supply distinct, synchronized FASTQs for each pair. The streaming reader accepts gzip, checks mate names and counts, and accepts conventional `/1` and `/2` names. |
 | `Adapters(r1=None, r2=None)` | Supply each known 3′ adapter in read orientation. Either mate can omit its adapter. Use nonempty IUPAC DNA sequences. |
-| `ReferenceBundle(fasta, fai, bwa_indexes)` | Declare the uncompressed FASTA, its `.fai`, and the BWA-MEM2 `.0123`, `.amb`, `.ann`, `.bwt.2bit.64`, and `.pac` files. Use the FASTA filename plus the corresponding suffix for each sidecar. Workers stage the files under one basename. |
+| `ReferenceBundle(fasta, fai, bwa_indexes)` | Pass the uncompressed FASTA path as `fasta` and its `.fai` path as `fai`. Pass `bwa_indexes` as a list or tuple of paths to the five BWA-MEM2 files (`.0123`, `.amb`, `.ann`, `.bwt.2bit.64`, and `.pac`). Use the FASTA filename plus the corresponding suffix for each index file. Workers stage the files under one basename. |
+
+The [complete workflow example](example/workflow.py) uses the [sample inputs](example/inputs.example.toml) to define the sample, FASTQ pairs, reference, and [job requests](#size-and-preview-jobs). It loads mapping settings from a [shared profile](example/mapping-profile.toml) and applies any overrides from the sample inputs.
 
 ## `DnaMappingParameters`
 
@@ -67,7 +69,7 @@ Pass a `DnaMappingParameters` object as `parameters` to override specific settin
 | `mark_supplementary_duplicates` | Boolean | Tells Samtools `markdup` to mark supplementary alignments of duplicate reads (`-S`). |
 | `bwa_batch_size` | Integer from 1 to 2,147,483,647 | Number of input bases that BWA-MEM2 processes per batch (`-K`). |
 
-The example workflow reads its shared settings from `[mapping]` and applies `[mapping_overrides]` from `inputs.toml`. It combines the two tables as `DnaMappingParameters(**(profile | overrides))`, so an override takes precedence. [Example profile](examples/hpc/mapping-profile.toml) · [Input template](examples/hpc/inputs.example.toml)
+The example workflow combines `[mapping]` from the shared profile and `[mapping_overrides]` from `inputs.toml` as `DnaMappingParameters(**(profile | overrides))`. Overrides take precedence.
 
 Set a fixed `bwa_batch_size` to help reproduce alignments across runs with different thread counts. When the value is `None`, BWA-MEM2 picks the batch size based on its thread count. The example uses `100_000_000` bases, the value in the Centers for Common Disease Genomics (CCDG) alignment standard. [CCDG alignment standard](https://github.com/CCDG/Pipeline-Standardization/blob/master/PipelineStandard.md#alignment)
 
@@ -130,7 +132,7 @@ conda activate "$build_dir/env"
 
 The build copies working-tree sources. The image definition pins the base image by digest and installs the tools in the `alignment` Conda environment. The image includes the locked tool versions and SHA-256 checksums at `/opt/alignment.lock`. The development package has an empty image manifest.
 
-To try the sample workflow with your own inputs, copy the three files from `examples/hpc/` into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `ALIGNMENT_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
+To try the sample workflow with your own inputs, copy the three files from [`example/`](example/) into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `ALIGNMENT_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
 
 ### Validate the local installation
 

@@ -150,7 +150,7 @@ def main():
     os.chdir(work)
     os.environ["FIXTURE_SIF"] = str(image)
     shutil.copy(FIXTURE / "workflow.py", work)
-    shutil.copy(ROOT / "examples/hpc/mapping-profile.toml", work)
+    shutil.copy(ROOT / "example/mapping-profile.toml", work)
     samples = json.loads((FIXTURE / "fixtures/samples.json").read_text())
     samples["tool_defaults"] = {**samples["single"], "use_profile": False}
     write_samples(samples)
