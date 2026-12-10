@@ -1,12 +1,12 @@
 # gwflow-dna-read-alignment
 
-Trim and align paired-end, non-UMI DNA reads and mark duplicates. Register one gwflow Task per sample. Each Task uses Cutadapt to trim adapters when supplied, aligns its read groups to a prepared reference with BWA-MEM2, and marks duplicates within each library with Samtools. It retains an indexed, coordinate-sorted CRAM 3.0.
+Trim and align paired-end, non-UMI DNA reads, then mark duplicates. Register one gwflow task per sample. Each task uses Cutadapt to trim adapters when supplied, aligns its read groups to a prepared reference with BWA-MEM2, and marks duplicates within each library with Samtools. It retains an indexed, coordinate-sorted CRAM 3.0 file.
 
 ## Install for a workflow
 
 Install the package in the Python 3.12 environment that runs your workflow. It requires gwflow 1.1.0 or later in the 1.x series. Use native Apptainer on x86-64 Linux.
 
-For a published build, take `task_version`, `task_build` and `gwflow_version` from the GitHub release notes. Set these variables in Bash, then install into your active workflow environment.
+For a published build, take `task_version`, `task_build`, and `gwflow_version` from the GitHub release notes. Set these variables in Bash. Then install the package in your active workflow environment.
 
 ```bash
 conda install --override-channels -c MOMA-AUH -c gwforg -c conda-forge \
@@ -23,7 +23,7 @@ python -m pip install --no-deps .
 
 ## Use the task in a workflow
 
-In your workflow, call `align_reads` and register the result with your existing `gwf` workflow object. Register one task per sample. Your workflow supplies the sample name, a stable task key and a result directory.
+In your workflow, call `align_reads` and register the result with your existing `gwf` workflow object. Register one task per sample. Your workflow supplies the sample name, a stable task key, and a result directory.
 
 ```python
 from gwflow_dna_read_alignment import DnaMappingParameters, align_reads
@@ -49,7 +49,7 @@ Use the input types below to define the FASTQ pairs, their read groups and adapt
 
 | Input | Supply |
 | --- | --- |
-| `ReadGroup(ID, LB, PL, PU)` | Supply a unique ID per read group. Supply the library, platform and platform unit. The SAM header uses `sample_name` for `SM`. |
+| `ReadGroup(ID, LB, PL, PU)` | Supply a unique ID per read group. Supply the library, platform, and platform unit. The SAM header uses `sample_name` for `SM`. |
 | `FastqPair(r1, r2, read_group, adapters=None)` | Supply distinct, synchronized FASTQs for each pair. The streaming reader accepts gzip, checks mate names and counts, and accepts conventional `/1` and `/2` names. |
 | `Adapters(r1=None, r2=None)` | Supply each known 3′ adapter in read orientation. Either mate can omit its adapter. Use nonempty IUPAC DNA sequences. |
 | `ReferenceBundle(fasta, fai, bwa_indexes)` | Pass the uncompressed FASTA path as `fasta` and its `.fai` path as `fai`. Pass `bwa_indexes` as a list or tuple of paths to the five BWA-MEM2 files (`.0123`, `.amb`, `.ann`, `.bwt.2bit.64`, and `.pac`). Use the FASTA filename plus the corresponding suffix for each index file. Workers stage the files under one basename. |
@@ -63,7 +63,7 @@ Pass a `DnaMappingParameters` object as `parameters` to override specific settin
 | Field | Type and allowed values | Effect |
 | --- | --- | --- |
 | `minimum_read_length` | Integer ≥ 1 | Cutadapt discards the pair if either mate is shorter than this many bases after trimming. The length filter also applies without adapters. |
-| `minimum_adapter_overlap` | Integer ≥ 1 | Minimum overlap in bases for Cutadapt to recognize an adapter. Applies when you supply an adapter for either mate. |
+| `minimum_adapter_overlap` | Integer ≥ 1 | Minimum overlap in bases for Cutadapt to recognize an adapter. This setting applies when you supply an adapter for either mate. |
 | `soft_clip_supplementary_alignments` | Boolean | Enables soft clipping for supplementary alignments in BWA-MEM2 (`-Y`). Soft clipping keeps unaligned end bases in the record. |
 | `optical_duplicate_distance` | Integer ≥ 0 | Pixel distance for Samtools `markdup` to identify optical duplicates (`-d`). Use `0` to disable optical duplicate detection. |
 | `mark_supplementary_duplicates` | Boolean | Tells Samtools `markdup` to mark supplementary alignments of duplicate reads (`-S`). |
@@ -75,7 +75,7 @@ Set a fixed `bwa_batch_size` to help reproduce alignments across runs with diffe
 
 ## Task outputs
 
-Each read group streams through dnaio, Cutadapt, BWA-MEM2, Samtools fixmate and coordinate sort. If you set a minimum read length, Cutadapt discards the pair when either mate is too short. A failed stage fails the target. Each library combines its read groups before duplicate marking. Independent groups and libraries can run concurrently. A single library supplies the final CRAM directly. A multi-library sample merges its marked CRAMs before indexing.
+Each read group streams through dnaio, Cutadapt, BWA-MEM2, Samtools fixmate, and coordinate sort. If you set a minimum read length, Cutadapt discards the pair when either mate is too short. A failed stage fails the target. Each library combines its read groups before duplicate marking. Independent groups and libraries can run concurrently. A single library supplies the final CRAM directly. A multi-library sample merges its marked CRAMs before indexing.
 
 | Task output | File in the sample result directory |
 | --- | --- |
@@ -92,11 +92,11 @@ Use `resources.default` to set requests across stages. Each stage can override t
 
 | Stage | Allocation inside one job |
 | --- | --- |
-| `map_pair` | Reserve four cores for the streaming reader, Cutadapt, fixmate and sort. BWA uses at least one thread. With fewer than five cores the processes share CPUs. The single-threaded sort buffer uses one eighth of job memory, rounded down to whole MiB. |
+| `map_pair` | Reserve four cores for the streaming reader, Cutadapt, fixmate, and sort. BWA uses at least one thread. With fewer than five cores, the processes share CPUs. The single-threaded sort buffer uses one-eighth of the job's memory, rounded down to whole MiB. |
 | `mark_library_duplicates` | Allow one main thread each for merge and markdup. Divide the remaining cores between their additional codec threads. |
 | `merge_libraries`, `index_cram` | Each command uses one main thread and up to `cores - 1` additional threads. |
 
-The local defaults fit a small synthetic reference. Measure peak memory and elapsed time with your production reference and representative reads before choosing resource requests. Set `account` or `queue` for the site as needed. From the shared run directory, preview the Task plan.
+The local defaults fit a small synthetic reference. Measure peak memory and elapsed time with your production reference and representative reads before choosing resource requests. Set `account` or `queue` for the site as needed. From the shared run directory, preview the task plan.
 
 ```bash
 gwflow -b slurm run --dry-run --details
@@ -132,7 +132,7 @@ conda activate "$build_dir/env"
 
 The build copies working-tree sources. The image definition pins the base image by digest and installs the tools in the `alignment` Conda environment. The image includes the locked tool versions and SHA-256 checksums at `/opt/alignment.lock`. The development package has an empty image manifest.
 
-To try the sample workflow with your own inputs, copy the three files from [`example/`](example/) into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files and job requests. Use the same `ALIGNMENT_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
+To try the sample workflow with your own inputs, copy the three files from [`example/`](example/) into a shared run directory. Rename `inputs.example.toml` to `inputs.toml`. Fill in the sample, FASTQs, reference files, and job requests. Use the same `ALIGNMENT_SIF` and follow the [Slurm preview steps](#size-and-preview-jobs).
 
 ### Validate the local installation
 
