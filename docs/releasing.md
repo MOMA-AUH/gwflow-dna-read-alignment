@@ -44,4 +44,4 @@ A complete rerun also checks for the original `sif-candidate` and `release-packa
 
 ## Use a released build
 
-Use the exact channel, version, build and gwflow version in the GitHub release notes. The installed package supplies its digest-pinned ORAS reference to gwflow. The frontend needs registry access on the first pull. If the image is private, configure Apptainer credentials on the frontend. Set `GWFLOW_IMAGE_CACHE` if the default cache path is not shared with the workers. Follow the [HPC example and resource guide](../README.md) to preview the worker jobs.
+Use the exact channel, version, build and gwflow version in the GitHub release notes. The installed package supplies its digest-pinned ORAS reference to gwflow. The frontend needs registry access on the first pull. If the image is private, configure Apptainer credentials on the frontend. Set `GWFLOW_IMAGE_CACHE` if the default cache path is not shared with the workers. Follow the [job preview steps](../README.md#size-and-preview-jobs) to preview the worker jobs.
